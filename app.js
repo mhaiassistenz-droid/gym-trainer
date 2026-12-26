@@ -28,7 +28,7 @@
   const knopf = (klasse, text, aktion) => { const b = el('button', klasse, text); b.type = 'button'; b.onclick = aktion; return b; };
   const zeichen = (pfad, klasse = '') => { const h = el('div'); h.innerHTML = `<svg class="zeichen ${klasse}" viewBox="0 0 24 24" aria-hidden="true">${pfad}</svg>`; return h.firstChild; };
   const Z = {
-    hoch: '<path d="M12 20V5M5.500 11 12 4.500 18.500 11"/>', zurueck: '<path d="m15 5-7 7 7 7"/>', vor: '<path d="m9 5 7 7-7 7"/>', runter: '<path d="m5 9 7 7 7-7"/>',
+    hoch: '<path d="M12 20V5M5.500 11 12 4.500 18.500 11"/>', tief: '<path d="M12 4V19M5.500 13 12 19.500 18.500 13"/>', zurueck: '<path d="m15 5-7 7 7 7"/>', vor: '<path d="m9 5 7 7-7 7"/>', runter: '<path d="m5 9 7 7 7-7"/>',
     minus: '<path d="M5 12h14"/>', plus: '<path d="M12 5v14M5 12h14"/>', haken: '<path d="m5 13 4.500 4.500L19 7"/>', zu: '<path d="M6 6l12 12M18 6 6 18"/>',
     teilen: '<path d="M12 15V3.500M8 7l4-4 4 4M8 10.500H6.500a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6.500a2 2 0 0 0-2-2H16"/>', laden: '<path d="M12 3v11.500M8 11l4 4 4-4M8 8H6.500a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2H16"/>',
     ziel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r="0.500"/>',
@@ -215,9 +215,9 @@
 
   /* Kleine Helfer für die Anzeige */
   let meldeUhr;
-  function melde(text, stark) {
+  function melde(text, bild = Z.haken) {
     const m = $('meldung');
-    m.replaceChildren(zeichen(stark ? Z.hoch : Z.haken), text);
+    m.replaceChildren(zeichen(bild), text);
     m.classList.toggle('lang', text.length > 28);
     m.classList.add('da');
     clearTimeout(meldeUhr);
@@ -345,7 +345,7 @@
   }
   const paar = (...n) => { const p = el('div', 'paar'); p.append(...n); return p; };
 
-  /* Home: drei Ringe. Außen die Trainings im Monat, dann das Kraftziel, innen das Zunehmziel, in der Mitte das Level. */
+  /* Home: drei Ringe. Außen die Trainings im Monat, dann das Kraftziel, innen das Gewichtsziel, in der Mitte das Level. */
   function ringe() {
     const level = stand.trainings.length, m = monatVon(Date.now()), da = imMonat(m).length, z = zielStand(m), g = wiegeStand(m);
     const n = stand.ziele[m]?.trainings ?? INHALT.trainingsProMonat;
@@ -354,7 +354,7 @@
       return `<circle class="bahn" cx="130" cy="130" r="${r}" stroke="${farbe}"/>` + (a > 0 ? `<circle class="voran" cx="130" cy="130" r="${r}" stroke="${farbe}" stroke-dasharray="${u}" stroke-dashoffset="${u * (1 - a)}" style="--u:${u};--w:${warten}ms"/>` : '');
     };
     const h = el('div');
-    h.innerHTML = `<svg class="ringe" viewBox="0 0 260 260" role="img" aria-label="Level ${level}. ${da} von ${n} Trainings in diesem Monat${z ? `, Kraftziel zu ${Math.round(z.anteil * 100)} Prozent erreicht` : ''}${g?.plus ? `, Zunehmziel zu ${Math.round(g.anteil * 100)} Prozent erreicht` : ''}">
+    h.innerHTML = `<svg class="ringe" viewBox="0 0 260 260" role="img" aria-label="Level ${level}. ${da} von ${n} Trainings in diesem Monat${z ? `, Kraftziel zu ${Math.round(z.anteil * 100)} Prozent erreicht` : ''}${g?.plus ? `, ${zielName(g.plus)} zu ${Math.round(g.anteil * 100)} Prozent erreicht` : ''}">
       ${Array.from({ length: 18 }, (_, i) => `<g transform="translate(130 130)"><path class="funken" style="--i:${i};--g:${i * 20}deg" d="M0-140v-${i % 2 ? 8 : 15}"/></g>`).join('')}
       ${ring(118, da / n, 'var(--akzent)', 0)}${ring(95, z?.anteil || 0, 'var(--akzent-2)', 120)}${ring(72, g?.anteil || 0, 'var(--akzent-3)', 240)}
       <g class="mitte"><text class="klein" x="130" y="110">Level</text><text x="130" y="160"${level > 99 ? ' style="font-size:44px"' : ''}>${level}</text></g></svg>`;
@@ -374,7 +374,7 @@
     box.append(wert('', 'Trainings', zahlText([[String(imMonat(m).length), `/ ${n}`]]), monatName(m, { month: 'long' }), zumMonat),
       z ? wert('zwo', 'Kraft', zahlText([[String(Math.round(z.anteil * 100)), '%']]), satzText(z.z, z.z.koerper), zumMonat)
         : wert('zwo', 'Kraft', ...offen(stand.ziele[n1], 'Monatsziel'), () => (stand.ziele[n1] ? zumMonat() : zielBlatt(zielMonat(stand.ziele)))),
-      g?.plus ? wert('drei', 'Gewicht', zahlText([[mitZeichen(g.diff, 'kg').split(' ')[0], 'kg']]), `Ziel +${zahl(g.plus)} kg`, zumGewicht)
+      g?.plus ? wert('drei', 'Gewicht', zahlText([[mitZeichen(g.diff, 'kg').split(' ')[0], 'kg']]), `Ziel ${mitZeichen(g.plus, 'kg')}`, zumGewicht)
         : wert('drei', 'Gewicht', ...offen(stand.wiegeZiele[n1], 'Monatsziel'), zumGewicht));
     return box;
   }
@@ -596,8 +596,8 @@
     const max = Math.max(0, ...frueher.map((p) => p.v), ...h.filter((_, j) => j !== i).map((s) => kraft(s, u.koerper)));
     h[i] = satz;
     if (neu) l.pause = Date.now();
-    if (frueher.length && v > max + 1e-9) melde('Neuer Bestwert', true);
-    else if (alt && gesteigert(alt, satz, u.koerper)) melde('Mehr als letztes Mal', true);
+    if (frueher.length && v > max + 1e-9) melde('Neuer Bestwert', Z.hoch);
+    else if (alt && gesteigert(alt, satz, u.koerper)) melde('Mehr als letztes Mal', Z.hoch);
     else melde(neu ? 'Eingetragen' : 'Geändert');
     fertigGeaendert();
     ticke();
@@ -922,7 +922,7 @@
     const n1 = monatPlus(m, 1), kommt = m === jetzt && stand.ziele[n1];
     if (kommt) zielKarte.append(geplantZeile(n1, `${kommt.name}, ${satzText(kommt, kommt.koerper)}`, () => zielBlatt(n1)));
     teile.push(zielKarte);
-    if (wiegeStand(m)?.hier.length) teile.push(zunehmKarte(m, true));
+    if (wiegeStand(m)?.hier.length) teile.push(gewichtKarte(m, true));
     if (stand.trainings.length) teile.push(platte(marke(voll(V.hantel), 'Trainings'), zahlText([[String(hier.length), stand.ziele[m] ? `von ${stand.ziele[m].trainings}` : `im ${mName}`]], 'riesig'), saeulen(m)));
     if (vergleich.length) teile.push(abschnitt('Kraft je Übung', null, liste(vergleich.map((v) => [v.u.name, v.erst ? 'Neu' : prozent(v.plus), () => zurUebung(v.u.id), satzText(v.jetzt.satz, v.u.koerper)])), el('p', 'fussnote', m === erster ? 'Verglichen mit deinem ersten Mal' : 'Verglichen mit deinem Bestwert davor')));
     if (hier.length) teile.push(abschnitt('Alle Trainings', null, liste([...hier].reverse().map((t) => [t.name, datum(t.ende), () => trainingBlatt(t)]))));
@@ -995,20 +995,32 @@
       abschnitt('Kraft', null, platte(linie(v, (x) => `${zahl(x, 1)} kg`, `Kraft ${u.name}`, (p) => `${zahl(p.v, 1)} kg`)), el('p', 'fussnote', `Gewicht und Wiederholungen zusammengerechnet: So viel würdest du geschätzt einmal schaffen${u.koerper ? ', mit Körpergewicht' : ''}.`))];
   }
 
-  /* Gewicht: eigenes Körpergewicht und Zunehmziel pro Monat. */
+  /* Gewicht: eigenes Körpergewicht und ein Ziel pro Monat, zunehmen oder abnehmen. */
   const kgText = (v) => `${zahl(v, 1)} kg`;
   const tagStart = (t) => new Date(t).setHours(0, 0, 0, 0);
   function vorTagen(t) {
     const n = Math.round((tagStart(Date.now()) - tagStart(t)) / 864e5);
     return n <= 0 ? 'heute' : n === 1 ? 'gestern' : `vor ${n} Tagen`;
   }
+  // Gespeichert ist die Menge ohne Vorzeichen: { plus: 1 } heißt zunehmen, { plus: 1, ab: true } abnehmen.
+  const zielKg = (z) => z && (z.ab ? -z.plus : z.plus);
+  const zielName = (kg) => (kg < 0 ? 'Abnehmziel' : 'Zunehmziel');
+  // 1 zunehmen, -1 abnehmen, 0 noch kein Ziel. Ohne Ziel im Monat zählt das letzte davor, sonst das nächste.
+  function richtung(m) {
+    const alle = Object.keys(stand.wiegeZiele).sort(), k = alle.filter((x) => x <= m).at(-1) ?? alle[0];
+    return k ? Math.sign(zielKg(stand.wiegeZiele[k])) : 0;
+  }
+  function nochZeit(m, kg) {
+    const n = Math.round((monatStart(monatPlus(m, 1)) - tagStart(Date.now())) / 864e5);
+    return `Noch ${kgText(kg)}, ${n === 1 ? 'heute ist der letzte Tag' : `${n} Tage Zeit`}.`;
+  }
   // Startwert ist der letzte Eintrag vor dem Monat, sonst der erste im Monat.
   function wiegeStand(m) {
-    const plus = stand.wiegeZiele[m]?.plus, hier = stand.wiegen.filter((w) => monatVon(w.t) === m);
+    const plus = zielKg(stand.wiegeZiele[m]), hier = stand.wiegen.filter((w) => monatVon(w.t) === m);
     const start = bis(stand.wiegen, monatStart(m)).at(-1) || hier[0];
     if (!start) return plus ? { plus, hier, diff: 0, anteil: 0 } : null;
     const jetzt = hier.at(-1) || start, diff = Math.round((jetzt.kg - start.kg) * 10) / 10;
-    return { plus, hier, start, jetzt, diff, geschafft: !!plus && diff >= plus - 1e-9, anteil: plus ? Math.min(1, Math.max(0, diff / plus)) : 0 };
+    return { plus, hier, start, jetzt, diff, geschafft: !!plus && diff / plus >= 1 - 1e-9, anteil: plus ? Math.min(1, Math.max(0, diff / plus)) : 0 };
   }
   // In der letzten Woche des Monats lohnt sich nur noch ein Ziel für den nächsten.
   function zielMonat(ziele) {
@@ -1026,7 +1038,8 @@
     z.append(b, zeichen(Z.vor, 'pfeil'));
     return z;
   }
-  const plusKg = (v, dazu = '') => { const n = el('span', 'plus' + (v > 0 ? '' : ' gleich')); if (v > 0) n.append(zeichen(Z.hoch)); n.append((v ? mitZeichen(v, 'kg') : 'gleich') + dazu); return n; };
+  // Blau mit Pfeil nur, wenn es in Richtung Ziel geht. Sonst neutral, nie negativ.
+  const plusKg = (v, r, dazu = '') => { const gut = v * r > 0, n = el('span', 'plus' + (gut ? '' : ' gleich')); if (gut) n.append(zeichen(v > 0 ? Z.hoch : Z.tief)); n.append((v ? mitZeichen(v, 'kg') : 'gleich') + dazu); return n; };
   function wiegeBlatt(eintrag) {
     const heute_ = stand.wiegen.find((w) => tagStart(w.t) === tagStart(Date.now())), ziel = eintrag || heute_;
     const davor = stand.wiegen.filter((w) => w !== ziel && (!ziel || w.t < ziel.t)).at(-1);
@@ -1037,39 +1050,44 @@
       if (ziel) ziel.kg = kg; else stand.wiegen.push({ t: Date.now(), kg });
       speichern(); schliessen(); zeige();
       const diff = davor ? Math.round((kg - davor.kg) * 10) / 10 : 0;
-      if (!vorher && wiegeStand(m)?.geschafft) melde('Zunehmziel geschafft', true);
-      else if (diff > 0) melde(mitZeichen(diff, 'kg'), true);
+      if (!vorher && wiegeStand(m)?.geschafft) melde(`${zielName(wiegeStand(m).plus)} geschafft`);
+      else if (diff * richtung(m) > 0) melde(mitZeichen(diff, 'kg'), diff > 0 ? Z.hoch : Z.tief);
       else melde('Eingetragen');
     }), ziel && knopf('still rot', 'Eintrag löschen', () => { stand.wiegen.splice(stand.wiegen.indexOf(ziel), 1); speichern(); schliessen(); zeige(); }));
   }
-  function wiegeZielBlatt(m) {
-    const alt = stand.wiegeZiele[m], w = monatWahl(m, wiegeZielBlatt), plus = feld('Zunehmen um (kg)', alt?.plus ?? stand.wiegeZiele[monatPlus(m, -1)]?.plus ?? 1, 'decimal');
-    const info = el('p', 'leise'), fehler = el('p', 'fehler'), start = wiegeStand(m)?.start;
-    const zeig = () => { const v = plus.zahl(); info.textContent = !start ? 'Der Startwert ist dein erster Eintrag.' : v > 0 ? `Von ${kgText(start.kg)} auf ${kgText(start.kg + v)}${m > monatVon(Date.now()) ? ', gerechnet mit deinem letzten Eintrag' : ''}.` : ''; };
-    plus.i.oninput = () => { fehler.textContent = ''; zeig(); };
+  function wiegeZielBlatt(m, ab, wert) {
+    const alt = stand.wiegeZiele[m];
+    ab ??= alt ? !!alt.ab : richtung(m) < 0;
+    const w = monatWahl(m, (n) => (stand.wiegeZiele[n] ? wiegeZielBlatt(n) : wiegeZielBlatt(n, ab, menge.zahl())));
+    const um = umschalter({ zu: 'Zunehmen', ab: 'Abnehmen' }, ab ? 'ab' : 'zu', (x) => wiegeZielBlatt(m, x === 'ab', menge.zahl()));
+    const menge = feld(`${ab ? 'Abnehmen' : 'Zunehmen'} um (kg)`, wert > 0 ? wert : alt?.plus ?? stand.wiegeZiele[monatPlus(m, -1)]?.plus ?? 1, 'decimal');
+    const info = el('p', 'leise'), fehler = el('p', 'fehler'), start = wiegeStand(m)?.start, hoechstens = ab ? 4 : 5;
+    const zeig = () => { const v = menge.zahl(); info.textContent = !start ? 'Der Startwert ist dein erster Eintrag.' : v > 0 ? `Von ${kgText(start.kg)} auf ${kgText(start.kg + (ab ? -v : v))}${m > monatVon(Date.now()) ? ', gerechnet mit deinem letzten Eintrag' : ''}.` : ''; };
+    menge.i.oninput = () => { fehler.textContent = ''; zeig(); };
     zeig();
-    oeffneBlatt(`Zunehmziel für ${monatName(m, { month: 'long' })}`, gruppe(w.l, plus.l), info, fehler, knopf('haupt', 'Speichern', () => {
-      const v = Math.round(plus.zahl() * 10) / 10;
-      if (!(v >= 0.1 && v <= 5)) { fehler.textContent = 'Trag 0,1 bis 5 kg ein.'; return; }
-      stand.wiegeZiele[m] = { plus: v };
+    oeffneBlatt(`Gewichtsziel für ${monatName(m, { month: 'long' })}`, um, gruppe(w.l, menge.l), info, fehler, knopf('haupt', 'Speichern', () => {
+      const v = Math.round(menge.zahl() * 10) / 10;
+      if (!(v >= 0.1 && v <= hoechstens)) { fehler.textContent = `Trag 0,1 bis ${hoechstens} kg ein.`; return; }
+      stand.wiegeZiele[m] = ab ? { plus: v, ab } : { plus: v };
       speichern(); schliessen(); zeige();
     }), alt && knopf('still rot', 'Ziel löschen', () => { delete stand.wiegeZiele[m]; speichern(); schliessen(); zeige(); }));
   }
-  function zunehmKarte(m, uebersicht) {
+  function gewichtKarte(m, uebersicht) {
     const g = wiegeStand(m), jetzt = monatVon(Date.now()), n1 = monatPlus(m, 1), name = monatName(m, { month: 'long' }), aendern = g?.plus && m === jetzt && !uebersicht;
-    const karte = platte(marke(uebersicht ? voll(V.waage) : zeichen(Z.ziel), uebersicht ? 'Gewicht' : 'Zunehmziel', aendern ? knopf('link', 'Ziel ändern', () => wiegeZielBlatt(m)) : null));
-    if (g?.start && (g.plus || uebersicht)) karte.append(zahlText([[g.diff ? mitZeichen(g.diff, 'kg').split(' ')[0] : '0', g.plus ? `von +${zahl(g.plus)} kg` : `kg im ${name}`]], 'riesig'));
+    const karte = platte(marke(uebersicht ? voll(V.waage) : zeichen(Z.ziel), uebersicht ? 'Gewicht' : g?.plus ? zielName(g.plus) : 'Gewichtsziel', aendern ? knopf('link', 'Ziel ändern', () => wiegeZielBlatt(m)) : null));
+    if (g?.start && (g.plus || uebersicht)) karte.append(zahlText([[g.diff ? mitZeichen(g.diff, 'kg').split(' ')[0] : '0', g.plus ? `von ${mitZeichen(g.plus, 'kg')}` : `kg im ${name}`]], 'riesig'));
     if (g?.plus) {
       const b = el('div', 'balken'), f = el('span');
       f.style.transform = `scaleX(${g.anteil})`; b.append(f);
-      karte.append(b, el('p', 'leise', !g.start ? `${name}: +${zahl(g.plus)} kg. Trag dein Gewicht ein, dann geht es los.` : g.geschafft ? `${name} geschafft: von ${zahl(g.start.kg, 1)} auf ${kgText(g.jetzt.kg)}` : `${name}: von ${zahl(g.start.kg, 1)} auf ${kgText(g.start.kg + g.plus)}, jetzt ${kgText(g.jetzt.kg)}`));
+      karte.append(b, el('p', 'leise', !g.start ? `${name}: ${mitZeichen(g.plus, 'kg')}. Trag dein Gewicht ein, dann geht es los.` : g.geschafft ? `${name} geschafft: von ${zahl(g.start.kg, 1)} auf ${kgText(g.jetzt.kg)}` : `${name}: von ${zahl(g.start.kg, 1)} auf ${kgText(g.start.kg + g.plus)}, jetzt ${kgText(g.jetzt.kg)}`));
+      if (g.start && !g.geschafft && m === jetzt) karte.append(el('p', 'leise', nochZeit(m, Math.abs(g.plus - g.diff))));
     } else if (uebersicht) karte.append(el('p', 'leise', `Von ${kgText(g.start.kg)} auf ${kgText(g.jetzt.kg)}`));
     else {
       const fuer = zielMonat(stand.wiegeZiele);
-      karte.append(el('p', 'leise', 'Nimm dir vor, wie viel du in einem Monat zunehmen willst.'));
+      karte.append(el('p', 'leise', 'Nimm dir vor, wie viel du in einem Monat zunehmen oder abnehmen willst.'));
       if (!stand.wiegeZiele[fuer]) { const b = knopf('neben', `Ziel für ${monatName(fuer, { month: 'long' })} setzen`, () => wiegeZielBlatt(fuer)); b.style.marginTop = '12px'; karte.append(b); }
     }
-    if (!uebersicht && stand.wiegeZiele[n1]) karte.append(geplantZeile(n1, `+${zahl(stand.wiegeZiele[n1].plus)} kg zunehmen`, () => wiegeZielBlatt(n1)));
+    if (!uebersicht && stand.wiegeZiele[n1]) karte.append(geplantZeile(n1, `${zahl(stand.wiegeZiele[n1].plus)} kg ${stand.wiegeZiele[n1].ab ? 'abnehmen' : 'zunehmen'}`, () => wiegeZielBlatt(n1)));
     return karte;
   }
   let alleEintraege = false;
@@ -1079,14 +1097,14 @@
     if (letzter) {
       const g = wiegeStand(jetzt), k = el('div', 'lesen'), diff = Math.round((letzter.kg - w[0].kg) * 10) / 10;
       k.style.minHeight = 0;
-      k.append(zahlText([[zahl(letzter.kg, 1), 'kg']], 'riesig'), w.length > 1 ? plusKg(diff, ` seit ${datum(w[0].t)}`) : el('span', 'plus gleich', 'Dein Start'));
+      k.append(zahlText([[zahl(letzter.kg, 1), 'kg']], 'riesig'), w.length > 1 ? plusKg(diff, richtung(jetzt), ` seit ${datum(w[0].t)}`) : el('span', 'plus gleich', 'Dein Start'));
       teile.push(platte(marke(voll(V.waage), 'Körpergewicht'), k, w.length > 1 ? linie(w.map((p) => ({ t: p.t, v: p.kg })), kgText, 'Körpergewicht', (p) => kgText(p.v), g?.plus && g.start ? g.start.kg + g.plus : null) : el('p', 'ablesen', 'Ab dem zweiten Eintrag siehst du hier deine Kurve.')));
     } else teile.push(platte(marke(voll(V.waage), 'Körpergewicht'), el('p', 'leise', 'Trag dein Gewicht ein- bis zweimal pro Woche ein. Dann siehst du hier deine Kurve.')));
-    teile.push(zunehmKarte(jetzt));
+    teile.push(gewichtKarte(jetzt));
     const monate = [...new Set(w.map((p) => monatVon(p.t)))].reverse();
-    if (monate.length > 1) teile.push(abschnitt('Monat für Monat', null, liste(monate.map((m) => { const g = wiegeStand(m); return [monatName(m), plusKg(g.diff), null, g.plus ? (g.geschafft ? `Ziel +${zahl(g.plus)} kg geschafft` : `Ziel +${zahl(g.plus)} kg`) : `Zuletzt ${kgText(g.jetzt.kg)}`]; }))));
+    if (monate.length > 1) teile.push(abschnitt('Monat für Monat', null, liste(monate.map((m) => { const g = wiegeStand(m); return [monatName(m), plusKg(g.diff, richtung(m)), null, g.plus ? `Ziel ${mitZeichen(g.plus, 'kg')}${g.geschafft ? ' geschafft' : ''}` : `Zuletzt ${kgText(g.jetzt.kg)}`]; }))));
     if (letzter) {
-      const alle = w.map((p, i) => [datum(p.t, { weekday: 'short', day: 'numeric', month: 'short' }), i ? plusKg(Math.round((p.kg - w[i - 1].kg) * 10) / 10) : el('span', 'plus gleich', 'Start'), () => wiegeBlatt(p), kgText(p.kg)]).reverse();
+      const alle = w.map((p, i) => [datum(p.t, { weekday: 'short', day: 'numeric', month: 'short' }), i ? plusKg(Math.round((p.kg - w[i - 1].kg) * 10) / 10, richtung(monatVon(p.t))) : el('span', 'plus gleich', 'Start'), () => wiegeBlatt(p), kgText(p.kg)]).reverse();
       teile.push(abschnitt('Einträge', alle.length > 8 ? knopf('link', alleEintraege ? 'Weniger' : 'Alle zeigen', () => { alleEintraege = !alleEintraege; zeigeGewicht(); }) : null, liste(alleEintraege ? alle : alle.slice(0, 8))));
     }
     teile.push(el('p', 'fussnote', 'Wieg dich am besten morgens vor dem Essen, dann passen die Werte zusammen. Dein Gewicht zählt auch bei Klimmzügen und Dips mit.'));
