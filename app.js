@@ -13,7 +13,23 @@
   };
   const knopf = (klasse, text, aktion) => { const b = el('button', klasse, text); b.type = 'button'; b.onclick = aktion; return b; };
   const zeichen = (pfad, klasse = '') => { const h = el('div'); h.innerHTML = `<svg class="zeichen ${klasse}" viewBox="0 0 24 24" aria-hidden="true">${pfad}</svg>`; return h.firstChild; };
-  const Z = { hoch: '<path d="M7 17 17 7M9 7h8v8"/>', rechts: '<path d="M5 12h14M13 6l6 6-6 6"/>', zurueck: '<path d="m15 5-7 7 7 7"/>', vor: '<path d="m9 5 7 7-7 7"/>', runter: '<path d="m5 9 7 7 7-7"/>', minus: '<path d="M5 12h14"/>', plus: '<path d="M12 5v14M5 12h14"/>', haken: '<path d="m5 13 4 4L19 7"/>' };
+  const Z = {
+    hoch: '<path d="M12 20V5M5.500 11 12 4.500 18.500 11"/>', zurueck: '<path d="m15 5-7 7 7 7"/>', vor: '<path d="m9 5 7 7-7 7"/>', runter: '<path d="m5 9 7 7 7-7"/>',
+    minus: '<path d="M5 12h14"/>', plus: '<path d="M12 5v14M5 12h14"/>', haken: '<path d="m5 13 4.500 4.500L19 7"/>', zu: '<path d="M6 6l12 12M18 6 6 18"/>',
+    teilen: '<path d="M12 15V3.500M8 7l4-4 4 4M8 10.500H6.500a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6.500a2 2 0 0 0-2-2H16"/>', laden: '<path d="M12 3v11.500M8 11l4 4 4-4M8 8H6.500a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2H16"/>',
+    ziel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r="0.500"/>',
+  };
+  // Gefüllte Zeichen
+  const V = {
+    haus: '<path d="M10.700 3.400 3.900 9.300A2.600 2.600 0 0 0 3 11.300V18.400A2.600 2.600 0 0 0 5.600 21H8.700A.8.800 0 0 0 9.500 20.200V16A1.500 1.500 0 0 1 11 14.500H13A1.500 1.500 0 0 1 14.500 16V20.200A.8.800 0 0 0 15.300 21H18.400A2.600 2.600 0 0 0 21 18.400V11.300A2.600 2.600 0 0 0 20.100 9.300L13.300 3.400A2 2 0 0 0 10.700 3.400Z"/>',
+    hantel: '<rect x="1.500" y="9" width="2.800" height="6" rx="1.300"/><rect x="5" y="5.500" width="4" height="13" rx="1.700"/><rect x="8" y="10.700" width="8" height="2.600"/><rect x="15" y="5.500" width="4" height="13" rx="1.700"/><rect x="19.700" y="9" width="2.800" height="6" rx="1.300"/>',
+    liste: '<circle cx="4.500" cy="6" r="1.900"/><circle cx="4.500" cy="12" r="1.900"/><circle cx="4.500" cy="18" r="1.900"/><rect x="8.500" y="4.700" width="13" height="2.600" rx="1.300"/><rect x="8.500" y="10.700" width="13" height="2.600" rx="1.300"/><rect x="8.500" y="16.700" width="13" height="2.600" rx="1.300"/>',
+    balken: '<rect x="3" y="12.500" width="4.800" height="8.500" rx="1.600"/><rect x="9.600" y="8" width="4.800" height="13" rx="1.600"/><rect x="16.200" y="3" width="4.800" height="18" rx="1.600"/>',
+    start: '<path d="M7 5.200V18.800A1.600 1.600 0 0 0 9.400 20.200L20.600 13.400A1.600 1.600 0 0 0 20.600 10.600L9.400 3.800A1.600 1.600 0 0 0 7 5.200Z"/>',
+    blitz: '<path d="M13.900 2.300 4.900 13.100A.9.900 0 0 0 5.600 14.600H10.700L9.200 21.100A.7.700 0 0 0 10.400 21.700L19.300 10.900A.9.900 0 0 0 18.600 9.400H13.600L15.100 2.900A.7.700 0 0 0 13.900 2.300Z"/>',
+    mensch: '<circle cx="12" cy="7.500" r="4.300"/><path d="M12 13.700C7 13.700 3.500 16.300 3.500 19.300 3.500 20.300 4.200 21 5.200 21H18.800C19.800 21 20.500 20.300 20.500 19.300 20.500 16.300 17 13.700 12 13.700Z"/>',
+  };
+  const voll = (pfad) => zeichen(pfad, 'voll');
   const zahl = (v, stellen = 2) => v.toLocaleString('de-DE', { maximumFractionDigits: stellen });
   const prozent = (v) => `${v > 0.049 ? '+' : ''}${zahl(Math.abs(v) < 0.05 ? 0 : v, 1)} %`;
   const lies = (text) => { const v = parseFloat(String(text).replace(',', '.')); return Number.isFinite(v) ? v : NaN; };
@@ -170,53 +186,118 @@
   let meldeUhr;
   function melde(text, stark) {
     const m = $('meldung');
-    m.textContent = text;
-    m.classList.toggle('stark', !!stark);
+    m.replaceChildren(zeichen(stark ? Z.hoch : Z.haken), text);
+    m.classList.toggle('lang', text.length > 28);
     m.classList.add('da');
     clearTimeout(meldeUhr);
-    meldeUhr = setTimeout(() => m.classList.remove('da'), 1900);
+    meldeUhr = setTimeout(() => m.classList.remove('da'), text.length > 28 ? 3200 : 1700);
   }
-  function kopf(titel, text, aktion, zurueck) {
-    $('titel').replaceChildren(titel);
-    const k = $('kopfknopf'), z = $('zurueck');
-    k.hidden = !text; k.textContent = text || ''; k.onclick = aktion || null;
-    z.hidden = !zurueck;
-    if (zurueck) { z.replaceChildren(zeichen(zurueck[1])); z.setAttribute('aria-label', zurueck[0]); z.onclick = zurueck[2]; }
+  // Knöpfe im Kopf: [Beschriftung, Zeichen oder null für Text, Aktion]
+  function kopf(titel, links, rechts) {
+    $('titel').textContent = titel;
+    for (const [id, k] of [['links', links], ['rechts', rechts]]) {
+      const b = $(id);
+      b.hidden = !k;
+      if (!k) continue;
+      b.replaceChildren(k[1] ? zeichen(k[1]) : k[0]);
+      b.classList.toggle('breit', !k[1]);
+      if (k[1]) b.setAttribute('aria-label', k[0]); else b.removeAttribute('aria-label');
+      b.onclick = k[2];
+    }
+    document.body.classList.toggle('mit-knopf', !!links || !!rechts);
+  }
+  // Seite mit großem Titel. Beim Scrollen wandert er klein in den Kopf.
+  let ort = '';
+  function zeigeSeite(schluessel, titel, klein, ...inhalt) {
+    const alt = ort === schluessel ? buehne.querySelector('.rolle')?.scrollTop || 0 : 0;
+    const box = el('section', 'rolle'), g = el('div', 'gross'), h = el('h2', '', titel);
+    if (klein) g.append(el('small', '', klein));
+    g.append(h);
+    box.append(g, ...inhalt.filter(Boolean));
+    buehne.replaceChildren(box);
+    box.scrollTop = alt;
+    ort = schluessel;
+    // Safari und Chrome rechnen beim IntersectionObserver mit Innenabstand verschieden, deshalb von Hand.
+    const pruefe = () => document.body.classList.toggle('gescrollt', box.scrollTop > h.offsetTop + h.offsetHeight - document.querySelector('.kopf').offsetHeight + 24);
+    box.addEventListener('scroll', pruefe, { passive: true });
+    pruefe();
+    return box;
   }
   function umschalter(namen, aktiv, aktion) {
-    const um = el('span', 'umschalter');
-    Object.entries(namen).forEach(([id, name]) => { const b = knopf('', name, () => aktion(id)); b.setAttribute('aria-pressed', id === aktiv); um.append(b); });
+    const um = el('div', 'umschalter'), ids = Object.keys(namen);
+    um.style.setProperty('--n', ids.length);
+    um.style.setProperty('--i', ids.indexOf(aktiv));
+    ids.forEach((id) => { const b = knopf('', namen[id], () => { if (id !== aktiv) aktion(id); }); b.setAttribute('aria-pressed', id === aktiv); um.append(b); });
     return um;
   }
-  function abschnitt(titel, ...inhalt) { const a = el('section', 'abschnitt'); a.append(el('h2', '', titel), ...inhalt.filter(Boolean)); return a; }
-  // Zeile: Name, Wert, Aktion, kleiner Text unter dem Namen, Bild über dem Wert
+  const platte = (...n) => { const p = el('section', 'platte'); p.append(...n.filter(Boolean)); return p; };
+  const gruppe = (...n) => { const p = el('div', 'gruppe'); p.append(...n.filter(Boolean)); return p; };
+  function abschnitt(titel, neben, ...inhalt) {
+    const a = el('section', 'abschnitt'), k = el('header');
+    k.append(el('h2', '', titel));
+    if (neben) k.append(neben);
+    a.append(k, ...inhalt.filter(Boolean));
+    return a;
+  }
+  const marke = (bild, text, rechts) => { const m = el('div', 'marke'); m.append(bild, el('span', '', text)); if (rechts) m.append(rechts); return m; };
+  // Große Zahl, Einheit klein und grau
+  function zahlText(teile, klasse = '') {
+    const z = el('strong', 'zahl ' + klasse);
+    teile.forEach(([t, einheit]) => { z.append(t); if (einheit) z.append(el('small', '', ` ${einheit}`)); });
+    z.style.display = 'block';
+    return z;
+  }
+  const satzZahl = (s, koerper, klasse) => zahlText(koerper && !s.kg ? [['Körper'], [` × ${s.wdh}`]] : [[`${koerper ? '+' : ''}${zahl(s.kg)}`, 'kg'], [` × ${s.wdh}`]], klasse);
+  // Zeile: Name, Wert, Aktion, kleiner Text unter dem Namen, Bild neben dem Wert
   function liste(zeilen) {
-    const u = el('ul', 'liste');
+    const u = el('ul', 'gruppe');
     zeilen.forEach(([name, wert, aktion, klein, bild]) => {
-      const li = el('li'), z = aktion ? knopf('', null, aktion) : el('div', 'fest'), b = el('b', '', name);
+      const li = el('li'), z = aktion ? knopf('reihe', null, aktion) : el('div', 'reihe'), b = el('b', '', name);
       if (klein) b.append(el('small', '', klein));
       z.append(b);
-      const w = wert instanceof Node ? wert : el('span', 'grau', wert);
-      if (bild) { const r = el('span', 'seitlich'); r.append(bild, w); z.append(r); } else z.append(w);
+      const w = wert && (wert instanceof Node ? wert : el('span', 'wert-rechts', wert));
+      if (bild) { const g = el('span', 'seitlich'); g.append(bild, w); z.append(g); } else if (w) z.append(w);
+      if (aktion) z.append(zeichen(Z.vor, 'pfeil'));
       li.append(z); u.append(li);
     });
     return u;
+  }
+  function tunZeile(bild, text, aktion) {
+    const z = knopf('reihe tun', null, aktion);
+    z.append(bild, el('b', '', text));
+    return z;
   }
   const schliessen = () => blatt.close();
   blatt.addEventListener('click', (e) => { if (e.target === blatt) schliessen(); });
   blatt.addEventListener('close', () => { if (!blatt.open) blatt.replaceChildren(); });
   function oeffneBlatt(titel, ...inhalt) {
-    const f = el('form', 'form');
+    const f = el('form', 'form'), k = el('header'), x = knopf('', null, schliessen);
     f.noValidate = true;
     f.onsubmit = (e) => e.preventDefault();
-    f.append(el('h2', '', titel), ...inhalt.filter(Boolean));
+    x.append(zeichen(Z.zu));
+    x.setAttribute('aria-label', 'Schließen');
+    k.append(x, el('h2', '', titel));
+    f.append(k, ...inhalt.filter(Boolean));
+    blatt.className = '';
     blatt.replaceChildren(f);
     if (!blatt.open) blatt.showModal();
     blatt.scrollTop = 0;
+    // Am Griff nach unten ziehen schließt das Blatt.
+    let y0 = null, dy = 0;
+    k.onpointerdown = (e) => { if (e.target.closest('button') || blatt.className) return; y0 = e.clientY; dy = 0; k.setPointerCapture(e.pointerId); };
+    k.onpointermove = (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); blatt.style.transform = `translateY(${dy}px)`; };
+    k.onpointerup = k.onpointercancel = () => {
+      if (y0 === null) return;
+      y0 = null;
+      const weg = dy > 90, a = blatt.animate([{ transform: `translateY(${dy}px)` }, { transform: weg ? 'translateY(110%)' : 'none' }], { duration: 260, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+      blatt.style.transform = '';
+      if (weg) a.onfinish = schliessen;
+    };
     return f;
   }
   function frage(titel, text, ja, aktion) {
-    oeffneBlatt(titel, text && el('p', 'leise', text), knopf('haupt', ja, () => { schliessen(); aktion(); }), knopf('still', 'Abbrechen', schliessen));
+    oeffneBlatt(titel, text && el('p', 'leise', text), paar(knopf('neben', 'Abbrechen', schliessen), knopf('neben rot', ja, () => { schliessen(); aktion(); })));
+    blatt.className = 'alarm';
   }
   function feld(name, wert, art = 'text') {
     const l = el('label', 'feld'), i = el('input');
@@ -233,34 +314,34 @@
   }
   const paar = (...n) => { const p = el('div', 'paar'); p.append(...n); return p; };
 
-  /* Home: eine Hantelscheibe. In der Mitte das Level, am Rand ein Stück pro geplantem Training im Monat. */
-  function scheibe() {
-    const level = stand.trainings.length, m = monatVon(Date.now()), da = imMonat(m).length;
-    const n = Math.max(1, Math.min(31, stand.ziele[m]?.trainings ?? INHALT.trainingsProMonat));
-    const punkt = (r, grad) => { const a = ((grad - 90) * Math.PI) / 180; return `${(160 + r * Math.cos(a)).toFixed(2)} ${(160 + r * Math.sin(a)).toFixed(2)}`; };
-    const bogen = (r, von, bis_) => `M${punkt(r, von)}A${r} ${r} 0 ${bis_ - von > 180 ? 1 : 0} 1 ${punkt(r, bis_)}`;
-    const luecke = n > 1 ? Math.min(9, 360 / n / 2.4) : 0.01;
-    const rand = Array.from({ length: n }, (_, i) => `<path class="seg${i < da ? ' an' : ''}${i === Math.min(da, n) - 1 ? ' neuestes' : ''}" style="--i:${i}" d="${bogen(151, (i * 360) / n + luecke / 2, ((i + 1) * 360) / n - luecke / 2)}"/>`).join('');
-    const rahmen = el('div', 'rahmen');
-    rahmen.innerHTML = `<svg class="scheibe" viewBox="0 0 320 320" role="img" aria-label="Level ${level}. ${da} von ${n} Trainings in diesem Monat">${rand}${Array.from({ length: 16 }, (_, i) => `<g transform="translate(160 160)"><path class="funken" style="--i:${i};--w:${i * 22.5}deg" d="M0-172v-${i % 2 ? 10 : 18}"/></g>`).join('')}
-      <g class="rad"><circle cx="160" cy="160" r="134" fill="var(--tinte)"/>
-      <g fill="none" stroke="var(--tinte-2)" stroke-width="2.5"><circle cx="160" cy="160" r="126"/><circle cx="160" cy="160" r="73"/></g>
-      <g fill="none" stroke="#fff" stroke-width="21" stroke-linecap="round"><path d="${bogen(99, 66, 114)}"/><path d="${bogen(99, 246, 294)}"/></g>
-      <path id="b1" fill="none" d="${bogen(93, -90, 90)}"/><path id="b2" fill="none" d="M${punkt(106, 270)}A106 106 0 0 0 ${punkt(106, 90)}"/>
-      <text><textPath href="#b1" startOffset="50%">LEVEL</textPath></text>
-      <text><textPath href="#b2" startOffset="50%">${monatName(m, { month: 'long' }).toUpperCase()} ${da}/${n}</textPath></text>
-      <circle cx="160" cy="160" r="62" fill="#fff"/><text class="nummer" x="160" y="187"${level > 99 ? ' style="font-size:60px" dy="-6"' : ''}>${level}</text></g></svg>`;
-    return rahmen;
+  /* Home: zwei Ringe. Außen die Trainings im Monat, innen das Monatsziel, in der Mitte das Level. */
+  function ringe() {
+    const level = stand.trainings.length, m = monatVon(Date.now()), da = imMonat(m).length, z = zielStand(m);
+    const n = stand.ziele[m]?.trainings ?? INHALT.trainingsProMonat;
+    const ring = (r, anteil, farbe, warten) => {
+      const u = 2 * Math.PI * r, a = Math.min(1, anteil);
+      return `<circle class="bahn" cx="130" cy="130" r="${r}" stroke="${farbe}"/>` + (a > 0 ? `<circle class="voran" cx="130" cy="130" r="${r}" stroke="${farbe}" stroke-dasharray="${u}" stroke-dashoffset="${u * (1 - a)}" style="--u:${u};--w:${warten}ms"/>` : '');
+    };
+    const h = el('div');
+    h.innerHTML = `<svg class="ringe" viewBox="0 0 260 260" role="img" aria-label="Level ${level}. ${da} von ${n} Trainings in diesem Monat${z ? `, Monatsziel zu ${Math.round(z.anteil * 100)} Prozent erreicht` : ''}">
+      ${Array.from({ length: 18 }, (_, i) => `<g transform="translate(130 130)"><path class="funken" style="--i:${i};--g:${i * 20}deg" d="M0-140v-${i % 2 ? 8 : 15}"/></g>`).join('')}
+      ${ring(116, da / n, 'var(--akzent)', 0)}${ring(88, z?.anteil || 0, 'var(--akzent-2)', 120)}
+      <g class="mitte"><text class="klein" x="130" y="104">Level</text><text x="130" y="165"${level > 99 ? ' style="font-size:54px"' : ''}>${level}</text></g></svg>`;
+    return h.firstChild;
   }
-  function zielZeile(m, aktion) {
-    const s = zielStand(m);
-    if (!s) return null;
-    const z = knopf('ziel', null, aktion), b = el('span', 'balken'), f = el('span');
-    f.style.transform = `scaleX(${s.anteil})`;
-    b.append(f);
-    z.append(el('b', '', s.z.name), el('span', 'anteil', `${Math.round(s.anteil * 100)} %`),
-      el('small', '', s.geschafft ? `${satzText(s.z, s.z.koerper)} geschafft` : `Ziel ${satzText(s.z, s.z.koerper)}${s.jetzt ? `, bisher ${satzText(s.jetzt, s.z.koerper)}` : ''}`), b);
-    return z;
+  function ringWerte(m) {
+    const z = zielStand(m), box = el('div', 'zwei'), n = stand.ziele[m]?.trainings ?? INHALT.trainingsProMonat;
+    const wert = (farbe, name, zahl_, klein, aktion) => {
+      const b = knopf('', null, aktion), k = el('div', 'name');
+      k.append(el('i', farbe), el('span', '', name));
+      b.append(k, zahl_, el('p', '', klein));
+      return b;
+    };
+    const zumMonat = () => { stand.modus = 'monat'; stand.uebung = null; oeffne('fortschritt'); };
+    box.append(wert('', 'Trainings', zahlText([[String(imMonat(m).length), `/ ${n}`]]), monatName(m, { month: 'long' }), zumMonat),
+      z ? wert('zwo', z.z.name, zahlText([[String(Math.round(z.anteil * 100)), '%']]), `Ziel ${satzText(z.z, z.z.koerper)}`, zumMonat)
+        : wert('zwo', 'Monatsziel', zahlText([['Setzen']], 'setzen'), 'Übung und Gewicht', () => zielBlatt(m)));
+    return box;
   }
   function wochenLeiste() {
     const mo = montag(Date.now()), heute_ = new Date().toDateString(), box = el('div', 'woche');
@@ -274,29 +355,41 @@
     box.setAttribute('aria-label', `Diese Woche an ${da.size} ${da.size === 1 ? 'Tag' : 'Tagen'} trainiert`);
     return box;
   }
-  function losKnopf(titel, klein, aktion, klasse = '') {
-    const b = knopf('haupt los ' + klasse, null, aktion), t = el('span'), p = el('i');
-    t.append(el('b', '', titel), el('small', '', klein));
-    p.append(zeichen(Z.rechts));
-    b.append(t, p);
-    return b;
+  // Was im letzten Training mehr war als beim Mal davor.
+  function zuletztGesteigert() {
+    return (stand.trainings.at(-1)?.uebungen || []).flatMap((u) => {
+      const [a, b] = verlauf(u.id).slice(-2);
+      return b && gesteigert(a.satz, b.satz, u.koerper) ? [[u.name, plus(a.satz, b.satz, u.koerper), () => zurUebung(u.id), satzText(b.satz, u.koerper)]] : [];
+    });
   }
   // iPhone: Safari und die App auf dem Home-Bildschirm haben getrennte Speicher.
   const imBrowser = () => navigator.standalone === false && navigator.maxTouchPoints > 1;
   function installBlatt() {
     const l = el('ol');
-    ['Unten oder oben in Safari auf Teilen tippen', '„Zum Home-Bildschirm“ wählen', 'App ab dann nur noch über das neue Symbol öffnen'].forEach((t) => l.append(el('li', '', t)));
+    ['In Safari auf Teilen tippen', '„Zum Home-Bildschirm“ wählen', 'App ab dann nur noch über das neue Symbol öffnen'].forEach((t) => l.append(el('li', '', t)));
     oeffneBlatt('Auf den Home-Bildschirm', l, el('p', 'leise', 'Mach das vor deinem ersten Eintrag. Safari und die App auf dem Home-Bildschirm speichern getrennt.'), knopf('haupt', 'Verstanden', schliessen));
   }
   function zeigeHome() {
-    const m = monatVon(Date.now()), l = stand.laufend, box = el('section', 'home');
-    kopf(datum(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' }));
-    const ziel = zielZeile(m, () => { stand.modus = 'monat'; oeffne('fortschritt'); }) || knopf('neben', `Ziel für ${monatName(m, { month: 'long' })} setzen`, () => zielBlatt(m));
-    box.append(wochenLeiste(), scheibe(), ziel,
-      l ? losKnopf('Weiter trainieren', l.name, () => oeffne('training')) : losKnopf('Training starten', naechsterTag().name, () => starte(naechsterTag().id)));
-    if (DEMO) box.append(el('p', 'leise hinweis', 'Vorschau mit erfundenen Daten'));
-    else if (imBrowser()) box.append(knopf('still hinweis', 'App auf den Home-Bildschirm legen', installBlatt));
-    buehne.replaceChildren(box);
+    kopf('Home');
+    const m = monatVon(Date.now()), karte = platte(ringe(), ringWerte(m)), mehr = zuletztGesteigert();
+    karte.classList.add('ringkarte');
+    let install = null;
+    if (!DEMO && imBrowser()) { install = gruppe(tunZeile(zeichen(Z.teilen), 'App auf den Home-Bildschirm legen', installBlatt)); install.style.marginBottom = '12px'; }
+    zeigeSeite('home', datum(Date.now(), { weekday: 'long' }), datum(Date.now(), { day: 'numeric', month: 'long' }), install, karte, platte(wochenLeiste()),
+      mehr.length && abschnitt('Zuletzt gesteigert', null, liste(mehr.slice(0, 4))),
+      DEMO && el('p', 'fussnote', 'Vorschau mit erfundenen Daten'));
+  }
+  // Knopf über der Leiste: Training starten oder zurück ins laufende Training.
+  function zubehoer() {
+    const z = $('zubehoer'), l = stand.laufend, da = l ? stand.seite !== 'training' : stand.seite === 'home';
+    z.hidden = !da;
+    document.body.classList.toggle('mit-zubehoer', da);
+    if (!da) return;
+    const t = el('span'), r = el('span', 'rundknopf'), tag = l ? tagMit(l.tag) : naechsterTag();
+    t.append(el('b', '', l ? 'Weiter trainieren' : 'Training starten'), el('small', '', l && tag ? `${l.name}, ${tag.uebungen.filter(fertigMit).length} von ${tag.uebungen.length}` : (l || tag).name));
+    r.append(voll(V.start));
+    z.replaceChildren(t, r);
+    z.onclick = () => (stand.laufend ? oeffne('training') : starte(naechsterTag().id));
   }
 
   /* Training */
@@ -316,23 +409,26 @@
     const l = stand.laufend;
     if (!l) {
       kopf('Training');
-      const box = el('section', 'rolle'), w = el('div', 'wahl-tag'), dran = naechsterTag();
-      const karte = (t) => {
-        const zuletzt = stand.trainings.filter((x) => x.tag === t.id).at(-1);
-        return losKnopf(t.name, `${t.uebungen.length} ${t.uebungen.length === 1 ? 'Übung' : 'Übungen'}${zuletzt ? `, zuletzt ${datum(zuletzt.ende)}` : ''}`, () => starte(t.id), t === dran ? '' : 'ruhig');
+      const dran = naechsterTag(), rest = plan().filter((t) => t !== dran);
+      const tagKarte = (t) => {
+        const zuletzt = stand.trainings.filter((x) => x.tag === t.id).at(-1), k = knopf('platte tagkarte' + (t === dran ? ' dran' : ''), null, () => starte(t.id)), r = el('span', 'rundknopf');
+        r.append(voll(V.start));
+        if (t === dran) k.append(el('em', '', 'Als Nächstes'));
+        k.append(el('h2', '', t.name), r, el('p', '', `${t.uebungen.length} ${t.uebungen.length === 1 ? 'Übung' : 'Übungen'}${zuletzt ? `, zuletzt ${datum(zuletzt.ende)}` : ''}`));
+        if (t.uebungen.length) k.append(el('p', 'vorschau', t.uebungen.map((u) => u.name).join(', ')));
+        return k;
       };
-      w.append(karte(dran));
-      const rest = plan().filter((t) => t !== dran);
-      if (rest.length) w.append(el('h2', '', 'Oder ein anderer Tag'), ...rest.map(karte));
-      box.append(w);
-      buehne.replaceChildren(box);
+      zeigeSeite('training', 'Training', null, tagKarte(dran), ...rest.map(tagKarte));
       return;
     }
     const tag = tagMit(l.tag);
-    kopf(l.name, 'Beenden', beenden, ['Training verkleinern', Z.runter, () => oeffne('home')]);
+    ort = '';
+    document.body.classList.remove('gescrollt');
+    kopf(l.name, ['Training verkleinern', Z.runter, () => oeffne('home')], ['Beenden', null, beenden]);
     const box = el('section', 'lauf'), fuss = el('div', 'fuss');
     const pause = el('span'); pause.id = 'pause';
-    fuss.append(knopf('still', 'Zurück', () => geh(-1)), pause, knopf('still', 'Weiter', () => geh(1)));
+    const seitlich = (name, bild, r) => { const b = knopf('glas', null, () => geh(r)); b.append(zeichen(bild)); b.setAttribute('aria-label', name); return b; };
+    fuss.append(seitlich('Vorige Übung', Z.zurueck, -1), pause, seitlich('Übung weiter', Z.vor, 1));
     box.append(el('div', 'punkte'), el('div', 'stapel'), fuss);
     buehne.replaceChildren(box);
     if (!tag?.uebungen.length) { box.children[1].append(el('p', 'leer', 'Dieser Tag hat keine Übungen mehr. Füge im Plan eine hinzu.')); return; }
@@ -354,12 +450,14 @@
     const [zur, , wei] = buehne.querySelector('.fuss').children;
     zur.disabled = !l.pos; wei.disabled = l.pos === uebungen.length - 1;
 
-    const karte = el('article', 'karte'), oben = el('div'), reihe = el('div', 'saetze'), dran = bearbeitet ?? h.length;
-    oben.append(el('p', 'leise', `Übung ${l.pos + 1} von ${uebungen.length}, Ziel ${umfang(u)}`), el('h2', '', u.name));
+    const karte = el('article', 'karte'), oben = el('div', 'oben'), reihe = el('div', 'gruppe'), dran = bearbeitet ?? h.length;
+    oben.append(el('p', '', `Übung ${l.pos + 1} von ${uebungen.length}, Ziel ${umfang(u)}`), el('h2', '', u.name));
     for (let i = 0; i < n; i++) {
-      const c = h[i] ? knopf('satz fertig', null, () => { bearbeitet = i; zeigeKarte(); }) : el('div', 'satz');
+      const c = h[i] ? knopf('reihe satz fertig', null, () => { bearbeitet = i; zeigeKarte(); }) : el('div', `reihe satz ${i === dran ? '' : 'offen'}`), k = el('span', 'kreis'), b = el('b', '', `Satz ${i + 1}`);
       if (i === dran) c.classList.add('dran');
-      c.append(el('small', '', `Satz ${i + 1}`), el('b', '', h[i] ? satzText(h[i], u.koerper).replace(' kg', '') : i === dran ? 'Jetzt' : 'Offen'));
+      if (h[i]) k.append(zeichen(Z.haken)); else k.textContent = i + 1;
+      if (alt?.saetze[i]) b.append(el('small', '', `Letztes Mal ${satzText(alt.saetze[i], u.koerper)}`));
+      c.append(k, b, el('span', 'wert-rechts', h[i] ? satzText(h[i], u.koerper) : i === dran ? 'Jetzt' : 'Offen'));
       if (h[i]) c.setAttribute('aria-label', `Satz ${i + 1} ändern: ${satzText(h[i], u.koerper)}`);
       reihe.append(c);
     }
@@ -367,9 +465,10 @@
 
     const e = el('div', 'eingabe');
     if (fertig) {
-      const best = besterSatz(h, u.koerper), g = el('div', 'geschafft');
-      g.append(el('p', 'leise', 'Bester Satz heute'), el('strong', '', satzText(best, u.koerper)));
-      if (alt) g.append(plus(alt.satz, best, u.koerper, ' gegenüber letztem Mal'));
+      const best = besterSatz(h, u.koerper), g = el('div', 'geschafft'), k = el('span', 'kreis');
+      k.append(zeichen(Z.haken));
+      g.append(k, satzZahl(best, u.koerper, 'riesig'));
+      if (alt) g.append(alt.satz.kg === best.kg && alt.satz.wdh === best.wdh ? el('span', 'plus gleich', 'Wie letztes Mal') : plus(alt.satz, best, u.koerper, ' zum letzten Mal'));
       karte.append(g);
       const letzte = l.pos === uebungen.length - 1, offen = uebungen.findIndex((x) => !fertigMit(x));
       e.append(offen < 0 ? knopf('haupt', 'Training abschließen', beenden)
@@ -382,15 +481,12 @@
         const t = knopf('tipp', null, () => { d.kg = mehr; d.wdh = u.von; speichern(); zeigeKarte(); });
         t.append(zeichen(Z.hoch), `Letztes Mal alles geschafft. Heute ${u.koerper ? '+' : ''}${zahl(mehr)} kg nehmen`);
         e.append(t);
-      } else if (altSatz) {
-        const z = el('p', 'zuletzt', 'Letztes Mal '); z.append(el('b', '', satzText(altSatz, u.koerper))); e.append(z);
       }
-      const kg = steller(u.koerper ? 'kg extra' : 'kg', d, 'kg', u.schritt || 1, altSatz), wdh = steller('Wdh.', d, 'wdh', 1, altSatz), werte = el('div', 'werte');
-      werte.append(kg, wdh);
-      e.append(werte, knopf('haupt', bearbeitet === null ? `Satz ${dran + 1} eintragen` : `Satz ${dran + 1} ändern`, () => eintragen(u, d, kg, wdh)));
+      const kg = steller(u.koerper ? 'kg extra' : 'kg', d, 'kg', u.schritt || 1, altSatz), wdh = steller('Wdh.', d, 'wdh', 1, altSatz);
+      e.append(gruppe(kg, wdh), knopf('haupt', bearbeitet === null ? `Satz ${dran + 1} eintragen` : `Satz ${dran + 1} ändern`, () => eintragen(u, d, kg, wdh)));
       if (bearbeitet !== null) {
         const nb = el('div', 'nebenbei');
-        nb.append(knopf('still', 'Satz löschen', () => { h.splice(bearbeitet, 1); if (!h.length) delete l.saetze[u.id]; fertigGeaendert(); }), knopf('still', 'Abbrechen', fertigGeaendert));
+        nb.append(knopf('still rot', 'Satz löschen', () => { h.splice(bearbeitet, 1); if (!h.length) delete l.saetze[u.id]; fertigGeaendert(); }), knopf('still', 'Abbrechen', fertigGeaendert));
         e.append(nb);
       }
     }
@@ -400,22 +496,22 @@
     if (vorige) {
       if (richtung) {
         vorige.classList.add('weg'); vorige.inert = true; vorige.style.zIndex = 2;
-        vorige.animate([{ transform: vorige.style.transform || 'none' }, { transform: `translateX(${-richtung * 100}%)` }], { duration: 380, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }).onfinish = () => vorige.remove();
+        vorige.animate([{ transform: vorige.style.transform || 'none' }, { transform: `translateX(${-richtung * 100}%)` }], { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' }).onfinish = () => vorige.remove();
       } else vorige.remove();
     }
     stapel.prepend(karte);
-    if (richtung) karte.animate([{ transform: `translateX(${richtung * 100}%)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    if (richtung) karte.animate([{ transform: `translateX(${richtung * 100}%)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
     karte.scrollTop = rolle;
     wischen(karte);
     speichern();
   }
   function fertigGeaendert() { bearbeitet = null; stand.laufend.entwurf = null; zeigeKarte(); }
   function steller(einheit, d, was, schritt, alt) {
-    const s = el('div', 'wert'), l = el('label'), i = el('input'), diff = el('span', 'diff'), k = el('div');
+    const s = el('div', 'wert'), l = el('label'), i = el('input'), diff = el('span', 'diff'), mitte = el('div'), k = [];
     i.type = 'text'; i.inputMode = was === 'kg' ? 'decimal' : 'numeric'; i.autocomplete = 'off'; i.enterKeyHint = 'done';
     i.setAttribute('aria-label', was === 'kg' ? 'Gewicht in kg' : 'Wiederholungen');
     const vergleiche = () => {
-      i.style.width = `${Math.max(2, i.value.length) + 0.3}ch`;
+      i.style.width = `${Math.max(1, i.value.replace(',', '').length) + (i.value.includes(',') ? 0.5 : 0) + 0.2}ch`;
       const v = alt ? Math.round((d[was] - alt[was]) * 100) / 100 : 0;
       diff.className = 'diff' + (v > 0 ? ' hoch' : '');
       diff.replaceChildren(...(v > 0 ? [zeichen(Z.hoch)] : []), !alt ? '' : v ? mitZeichen(v, '').trim() : 'wie letztes Mal');
@@ -429,7 +525,10 @@
     // Tippen: ein Schritt. Gedrückt halten: läuft weiter.
     for (const [r, name, bild] of [[-1, 'weniger', Z.minus], [1, 'mehr', Z.plus]]) {
       let uhr, gelaufen;
-      const dreh = () => { setze(d[was] + r * schritt); zeige_(); };
+      const dreh = () => {
+        setze(d[was] + r * schritt); zeige_();
+        i.animate([{ transform: `translateY(${r * 14}px)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+      };
       const halt = () => { clearTimeout(uhr); uhr = null; };
       const b = knopf('', null, () => { if (!gelaufen) dreh(); gelaufen = false; });
       const weiter = () => { if (!b.isConnected) return; gelaufen = true; dreh(); uhr = setTimeout(weiter, 90); };
@@ -437,11 +536,12 @@
       b.setAttribute('aria-label', `${einheit} ${name}`);
       b.addEventListener('pointerdown', () => { halt(); gelaufen = false; uhr = setTimeout(weiter, 450); });
       ['pointerup', 'pointercancel', 'pointerleave', 'contextmenu'].forEach((n) => b.addEventListener(n, (e) => { if (n === 'contextmenu') e.preventDefault(); else halt(); }));
-      k.append(b);
+      k.push(b);
     }
     zeige_();
     l.append(i, einheit);
-    s.append(l, diff, k);
+    mitte.append(l, diff);
+    s.append(k[0], mitte, k[1]);
     return s;
   }
   function eintragen(u, d, kgFeld, wdhFeld) {
@@ -501,7 +601,7 @@
 
   function beenden() {
     const l = stand.laufend, uebungen = tagMit(l.tag)?.uebungen || [];
-    const verwerfen = knopf('still', 'Training verwerfen', () => frage('Wirklich verwerfen?', 'Die Sätze von heute gehen verloren.', 'Verwerfen', () => { stand.laufend = null; bearbeitet = null; oeffne('home'); }));
+    const verwerfen = knopf('still rot', 'Training verwerfen', () => frage('Wirklich verwerfen?', 'Die Sätze von heute gehen verloren.', 'Verwerfen', () => { stand.laufend = null; bearbeitet = null; oeffne('home'); }));
     if (!Object.values(l.saetze).some((s) => s.length)) { oeffneBlatt('Noch kein Satz eingetragen', knopf('haupt', 'Weiter trainieren', schliessen), verwerfen); return; }
     const offen = uebungen.filter((u) => !fertigMit(u)).length;
     if (!offen) { abschliessen(); return; }
@@ -519,47 +619,56 @@
     stand.trainings.push({ id: neueId(), tag: l.tag, name: l.name, start: l.start, ende: Date.now(), uebungen });
     stand.laufend = null; bearbeitet = null; stand.seite = 'home';
     speichern();
-    kopf(l.name); leiste();
-    const saetze = uebungen.flatMap((u) => u.saetze), box = el('section', 'ergebnis neu'), text = el('div');
-    const bewegt = saetze.reduce((s, x) => s + x.kg * x.wdh, 0);
-    text.append(el('h2', '', `Level ${stand.trainings.length} erreicht`), el('p', '', [`${saetze.length} ${saetze.length === 1 ? 'Satz' : 'Sätze'}`, `${zahl(bewegt, 0)} kg bewegt`, rekorde && `${rekorde} ${rekorde === 1 ? 'Bestwert' : 'Bestwerte'}`].filter(Boolean).join(', ')));
-    if (!zielVorher && zielStand(m)?.geschafft) text.append(el('p', '', 'Monatsziel geschafft'));
-    box.append(scheibe(), text);
-    if (staerker.length) { const d = el('div'); d.append(el('h3', '', `${staerker.length} ${staerker.length === 1 ? 'Übung' : 'Übungen'} gesteigert`), liste(staerker)); box.append(d); }
-    else if (erstes) box.append(el('p', '', 'Ab dem nächsten Mal siehst du hier, was du gesteigert hast.'));
-    box.append(el('p', '', `Als Nächstes: ${naechsterTag().name}`), knopf('haupt', 'Fertig', () => oeffne('home')));
+    $('meldung').classList.remove('da');
+    kopf('');
+    document.body.classList.remove('gescrollt', 'mit-zubehoer');
+    $('zubehoer').hidden = true;
+    leiste();
+    ort = '';
+    const saetze = uebungen.flatMap((u) => u.saetze), box = el('section', 'ergebnis neu'), mitte = el('div', 'mittig'), raster = el('dl', 'raster');
+    const bewegt = saetze.reduce((s, x) => s + x.kg * x.wdh, 0), minuten = Math.max(1, Math.round((Date.now() - l.start) / 60000));
+    mitte.append(ringe(), el('h2', '', `Level ${stand.trainings.length} erreicht`));
+    if (!zielVorher && zielStand(m)?.geschafft) mitte.append(el('span', 'plus', 'Monatsziel geschafft'));
+    [['Dauer', String(minuten), 'Min.'], ['Sätze', String(saetze.length)], ['Bewegt', zahl(bewegt, 0), 'kg'], ['Bestwerte', String(rekorde)]].forEach(([k, v, e]) => { const d = el('div'), dd = el('dd'); dd.append(zahlText([[v, e]])); d.append(el('dt', '', k), dd); raster.append(d); });
+    box.append(mitte, platte(raster));
+    if (staerker.length) box.append(abschnitt(`${staerker.length} ${staerker.length === 1 ? 'Übung' : 'Übungen'} gesteigert`, null, liste(staerker)));
+    else if (erstes) box.append(el('p', 'fussnote', 'Ab dem nächsten Mal siehst du hier, was du gesteigert hast.'));
+    box.append(el('p', 'fussnote', `Als Nächstes: ${naechsterTag().name}`), knopf('haupt', 'Fertig', () => oeffne('home')));
     buehne.replaceChildren(box);
     document.body.classList.add('fokus');
   }
 
   /* Plan */
   function zeigePlan() {
-    kopf('Plan');
-    const box = el('section', 'rolle'), tag = tagMit(stand.planTag) || plan()[0], tage = el('div', 'tage');
-    plan().forEach((t) => { const b = knopf('', t.name, () => { stand.planTag = t.id; speichern(); zeigePlan(); }); b.setAttribute('aria-pressed', t === tag); tage.append(b); });
-    tage.append(knopf('', '+ Tag', () => tagBlatt(null)));
-    box.append(tage, tag.uebungen.length ? liste(tag.uebungen.map((u, i) => [u.name, umfang(u), () => uebungBlatt(tag.id, i)])) : el('p', 'leer', 'Noch keine Übungen.'),
-      paar(knopf('neben', '+ Übung', () => uebungBlatt(tag.id, null)), knopf('neben', 'Tag ändern', () => tagBlatt(tag.id))));
-    const kg = feld('kg, zählt bei Klimmzügen und Dips mit', gewicht(), 'decimal');
+    kopf('Plan', null, ['Tag hinzufügen', Z.plus, () => tagBlatt(null)]);
+    const tage = plan().map((t) => {
+      const l = liste(t.uebungen.map((u, i) => [u.name, umfang(u), () => uebungBlatt(t.id, i)])), li = el('li'), aendern = knopf('link', 'Bearbeiten', () => tagBlatt(t.id));
+      li.append(tunZeile(zeichen(Z.plus), 'Übung hinzufügen', () => uebungBlatt(t.id, null)));
+      l.append(li);
+      aendern.setAttribute('aria-label', `${t.name} bearbeiten`);
+      return abschnitt(t.name, aendern, l);
+    });
+    const kg = feld('Körpergewicht in kg', gewicht(), 'decimal');
     kg.i.onchange = () => { const v = kg.zahl(); if (v >= 30 && v <= 250) { stand.koerpergewicht = v; speichern(); melde('Gespeichert'); } else { kg.i.value = zahl(gewicht()); melde('Bitte 30 bis 250 kg'); } };
     const datei = el('input'); datei.type = 'file'; datei.accept = '.json,application/json'; datei.hidden = true; datei.id = 'datei';
     datei.onchange = () => { if (datei.files[0]) einlesen(datei.files[0]); datei.value = ''; };
-    box.append(abschnitt('Körpergewicht', kg.l),
-      abschnitt('Sicherung', el('p', '', 'Deine Daten liegen nur auf diesem Handy. Sichere sie ab und zu als Datei.'), paar(knopf('neben', 'Exportieren', exportieren), knopf('neben', 'Einlesen', () => datei.click())), datei));
-    buehne.replaceChildren(box);
+    tage[0].style.marginTop = '4px';
+    zeigeSeite('plan', 'Plan', null, ...tage,
+      abschnitt('Körper', null, gruppe(kg.l), el('p', 'fussnote', 'Zählt bei Übungen mit dem eigenen Körper mit, zum Beispiel Klimmzüge und Dips.')),
+      abschnitt('Sicherung', null, gruppe(tunZeile(zeichen(Z.teilen), 'Exportieren', exportieren), tunZeile(zeichen(Z.laden), 'Einlesen', () => datei.click())), el('p', 'fussnote', 'Deine Daten liegen nur auf diesem Handy. Sichere sie ab und zu als Datei.'), datei));
   }
   function verschiebe(l, i, r) { [l[i], l[i + r]] = [l[i + r], l[i]]; }
   function tagBlatt(id) {
     const i = plan().findIndex((t) => t.id === id), tag = plan()[i];
     const name = feld('Name', tag?.name || ''), fehler = el('p', 'fehler');
     const rum = (r) => { const b = knopf('neben', r < 0 ? 'Weiter vor' : 'Weiter zurück', () => { verschiebe(planAendern(), i, r); speichern(); zeigePlan(); schliessen(); }); b.disabled = !plan()[i + r]; return b; };
-    oeffneBlatt(tag ? 'Tag ändern' : 'Neuer Tag', name.l, fehler, knopf('haupt', 'Speichern', () => {
+    oeffneBlatt(tag ? 'Tag ändern' : 'Neuer Tag', gruppe(name.l), fehler, knopf('haupt', 'Speichern', () => {
       const n = name.i.value.trim();
       if (!n) { fehler.textContent = 'Der Tag braucht einen Namen.'; return; }
       const p = planAendern();
       if (tag) { p[i].name = n; if (stand.laufend?.tag === id) stand.laufend.name = n; } else { const t = { id: neueId(), name: n, uebungen: [] }; p.push(t); stand.planTag = t.id; }
       speichern(); zeigePlan(); schliessen();
-    }), tag && paar(rum(-1), rum(1)), tag && plan().length > 1 && knopf('still', 'Tag löschen', () => {
+    }), tag && paar(rum(-1), rum(1)), tag && plan().length > 1 && knopf('still rot', 'Tag löschen', () => {
       if (stand.laufend?.tag === id) { fehler.textContent = 'Dieses Training läuft gerade. Erst beenden, dann löschen.'; return; }
       frage(`${tag.name} löschen?`, 'Dein Verlauf bleibt erhalten.', 'Löschen', () => { planAendern().splice(i, 1); stand.planTag = null; speichern(); zeigePlan(); });
     }));
@@ -569,15 +678,15 @@
     const name = feld('Name', u?.name || ''), fehler = el('p', 'fehler');
     const s = feld('Sätze', u?.saetze ?? 2, 'numeric'), schritt = feld('Schritt in kg', u?.schritt ?? 2.5, 'decimal');
     const von = feld('Wdh. von', u?.von ?? 6, 'numeric'), bisF = feld('Wdh. bis', u?.bis ?? 8, 'numeric');
-    const haken = el('label', 'haken'), k = el('input'); k.type = 'checkbox'; k.checked = !!u?.koerper; haken.append(k, 'Mit dem eigenen Körper');
+    const haken = el('label', 'feld haken'), k = el('input'); k.type = 'checkbox'; k.checked = !!u?.koerper; haken.append(el('span', '', 'Mit dem eigenen Körper'), k);
     if (!u) {
       const dl = el('datalist'); dl.id = 'bekannte';
       dl.append(...[...alleUebungen().values()].map((x) => { const o = el('option'); o.value = x.name; return o; }));
       name.i.setAttribute('list', 'bekannte'); name.l.append(dl);
     }
     const rum = (r) => { const b = knopf('neben', r < 0 ? 'Nach oben' : 'Nach unten', () => { const l = stand.laufend; planAendern(); const ue = tagMit(tagId).uebungen; const hier = l?.tag === tagId ? ue[l.pos] : null; verschiebe(ue, i, r); if (hier) l.pos = ue.indexOf(hier); speichern(); zeigePlan(); schliessen(); }); b.disabled = !liste_[i + r]; return b; };
-    oeffneBlatt(u ? 'Übung ändern' : 'Neue Übung', name.l, u && el('p', 'leise', 'Willst du eine andere Übung machen? Dann lösche diese und lege eine neue an, sonst vermischt sich der Verlauf.'),
-      paar(s.l, schritt.l), paar(von.l, bisF.l), haken, fehler, knopf('haupt', 'Speichern', () => {
+    oeffneBlatt(u ? 'Übung ändern' : 'Neue Übung', gruppe(name.l), u && el('p', 'leise', 'Willst du eine andere Übung machen? Dann lösche diese und lege eine neue an, sonst vermischt sich der Verlauf.'),
+      gruppe(s.l, von.l, bisF.l), gruppe(schritt.l, haken), fehler, knopf('haupt', 'Speichern', () => {
         const n = name.i.value.trim(), w = { saetze: s.zahl(), von: von.zahl(), bis: bisF.zahl(), schritt: schritt.zahl(), koerper: k.checked };
         const ganz = (v, max) => Number.isInteger(v) && v >= 1 && v <= max;
         const bekannt = [...alleUebungen().values()].find((x) => x.name.toLowerCase() === n.toLowerCase());
@@ -592,7 +701,7 @@
         p.forEach((t) => t.uebungen.forEach((x) => { if (x.id === id) Object.assign(x, { name: u ? n : bekannt?.name || n, koerper: w.koerper }); }));
         stand.trainings.forEach((t) => t.uebungen.forEach((x) => { if (x.id === id) Object.assign(x, { name: u ? n : x.name, koerper: w.koerper }); }));
         speichern(); zeigePlan(); schliessen();
-      }), u && paar(rum(-1), rum(1)), u && knopf('still', 'Übung löschen', () => frage(`${u.name} löschen?`, 'Sie verschwindet aus diesem Tag. Dein Verlauf bleibt erhalten.', 'Löschen', () => {
+      }), u && paar(rum(-1), rum(1)), u && knopf('still rot', 'Übung löschen', () => frage(`${u.name} löschen?`, 'Sie verschwindet aus diesem Tag. Dein Verlauf bleibt erhalten.', 'Löschen', () => {
         planAendern(); tagMit(tagId).uebungen.splice(i, 1);
         const l = stand.laufend; if (l?.tag === tagId && i < l.pos) l.pos--;
         speichern(); zeigePlan();
@@ -624,30 +733,34 @@
     if (l.length < 2) l.push(l[0] + s);
     return l;
   }
-  const breite = () => Math.min(520, innerWidth) - 40;
-  function linie(punkte, format, beschreibung, text, innen = 0) {
-    if (!punkte.length) return el('p', 'leer', 'Nach deinem ersten Training siehst du hier etwas.');
-    const box = el('div', 'graph'), W = breite() - innen, H = 180, o = 16, u = 28, re = 14;
+  const breite = () => Math.min(520, innerWidth) - 32 - 36; // Seitenrand und Rand der Karte
+  function linie(punkte, format, beschreibung, text) {
+    if (!punkte.length) return el('p', 'leise', 'Nach deinem ersten Training siehst du hier etwas.');
+    const box = el('div', 'graph'), W = breite(), H = 176, o = 14, u = 26;
     const werte = punkte.map((p) => p.v), st = schritte(Math.min(...werte), Math.max(...werte));
-    const li = Math.max(...st.map((s) => format(s).length)) * 7 + 8;
-    const t0 = punkte[0].t, t1 = punkte.at(-1).t;
-    const x = (t) => (t1 === t0 ? (li + W - re) / 2 : li + ((t - t0) / (t1 - t0)) * (W - li - re));
-    const y = (v) => H - u - ((v - st[0]) / (st.at(-1) - st[0])) * (H - o - u);
+    const re = Math.max(...st.map((s) => format(s).length)) * 7.4 + 14;
+    const t0 = punkte[0].t, t1 = punkte.at(-1).t, unten = H - u;
+    const x = (t) => (t1 === t0 ? (W - re) / 2 : 2 + ((t - t0) / (t1 - t0)) * (W - re - 6));
+    const y = (v) => unten - ((v - st[0]) / (st.at(-1) - st[0])) * (unten - o);
     const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': `${beschreibung}: von ${format(werte[0])} auf ${format(werte.at(-1))}` });
-    st.forEach((v) => s.append(svg('line', { class: 'gitter', x1: li, x2: W, y1: y(v), y2: y(v) }), svg('text', { x: li - 8, y: y(v) + 4, 'text-anchor': 'end' }, format(v))));
-    if (t1 === t0) s.append(svg('text', { x: x(t0), y: H - 6, 'text-anchor': 'middle' }, datum(t0)));
-    else s.append(svg('text', { x: li, y: H - 6 }, datum(t0)), svg('text', { x: W - 2, y: H - 6, 'text-anchor': 'end' }, datum(t1)));
-    const zeiger = svg('line', { class: 'zeiger', y1: o, y2: H - u });
-    const punkt = svg('circle', { class: 'punkt', r: 7 });
-    s.append(zeiger, svg('path', { class: 'weg', d: punkte.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join('') }), punkt);
+    const verlauf_ = svg('linearGradient', { id: 'flaeche', x1: 0, y1: 0, x2: 0, y2: 1 });
+    verlauf_.append(svg('stop', { offset: 0, 'stop-color': 'var(--akzent)', 'stop-opacity': 0.26 }), svg('stop', { offset: 1, 'stop-color': 'var(--akzent)', 'stop-opacity': 0 }));
+    s.append(verlauf_);
+    st.forEach((v) => s.append(svg('line', { class: 'gitter', x1: 0, x2: W - re + 6, y1: y(v), y2: y(v) }), svg('text', { x: W, y: y(v) + 4.5, 'text-anchor': 'end' }, format(v))));
+    if (t1 === t0) s.append(svg('text', { x: x(t0), y: H - 4, 'text-anchor': 'middle' }, datum(t0)));
+    else s.append(svg('text', { x: 0, y: H - 4 }, datum(t0)), svg('text', { x: W - re + 6, y: H - 4, 'text-anchor': 'end' }, datum(t1)));
+    const weg = punkte.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join('');
+    const zeiger = svg('line', { class: 'zeiger', y1: o, y2: unten }), punkt = svg('circle', { class: 'punkt', r: 6.5 });
+    if (t1 !== t0) s.append(svg('path', { d: `${weg}L${x(t1).toFixed(1)} ${unten}L${x(t0).toFixed(1)} ${unten}Z`, fill: 'url(#flaeche)' }));
+    s.append(zeiger, svg('path', { class: 'weg', d: weg }), punkt);
     const lesen = el('p', 'ablesen');
     const auf = (p, aktiv) => { punkt.setAttribute('cx', x(p.t)); punkt.setAttribute('cy', y(p.v)); zeiger.setAttribute('x1', x(p.t)); zeiger.setAttribute('x2', x(p.t)); zeiger.style.opacity = aktiv ? 1 : 0; lesen.textContent = `${datum(p.t, { day: 'numeric', month: 'long' })}: ${text(p)}`; };
     auf(punkte.at(-1));
-    const suche = (e) => { const px = ((e.clientX - s.getBoundingClientRect().left) / s.getBoundingClientRect().width) * W; auf(punkte.reduce((a, b) => (Math.abs(x(b.t) - px) < Math.abs(x(a.t) - px) ? b : a)), true); };
+    const suche = (e) => { const f = s.getBoundingClientRect(), px = ((e.clientX - f.left) / f.width) * W; auf(punkte.reduce((a, b) => (Math.abs(x(b.t) - px) < Math.abs(x(a.t) - px) ? b : a)), true); };
     s.addEventListener('pointerdown', suche); s.addEventListener('pointermove', suche);
     s.addEventListener('pointerleave', () => auf(punkte.at(-1)));
     box.append(lesen, s);
-    if (punkte.length === 1) box.append(el('p', 'leise', 'Ab dem zweiten Mal entsteht hier deine Linie.'));
+    if (punkte.length === 1) box.append(el('p', 'ablesen', 'Ab dem zweiten Mal entsteht hier deine Linie.'));
     return box;
   }
   function saeulen(monat) {
@@ -678,17 +791,17 @@
     const band = svg('rect', { class: 'band', y: 26, height: H - 26, width: Math.max(sp, 30), rx: 14 });
     s.append(band, svg('text', { class: 'titel', x: 0, y: 14 }, koerper ? 'Zusatzgewicht in kg' : 'Gewicht in kg'), svg('text', { class: 'titel', x: 0, y: 160 }, 'Wiederholungen'),
       svg('path', { class: 'weg', d: da.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(1)} ${yk(p.satz.kg).toFixed(1)}`).join('') }));
-    const b = Math.min(30, sp * 0.68), r = Math.min(8, b / 2), eng = n > 10, jede = Math.ceil(n / 6);
+    const b = Math.min(26, sp * 0.64), r = Math.min(7, b / 2), eng = n > 10, jede = Math.ceil(46 / sp);
     const teile = da.map((p, i) => {
       const mx = x(p), h = yw(p.satz.wdh), t = [
-        svg('circle', { class: 'punkt', cx: mx, cy: yk(p.satz.kg), r: eng ? 4 : 6 }),
+        svg('circle', { class: 'punkt', cx: mx, cy: yk(p.satz.kg), r: 6 }),
         svg('text', { class: 'stark', x: mx, y: yk(p.satz.kg) - 13, 'text-anchor': 'middle' }, zahl(p.satz.kg)),
         svg('path', { class: 'saeule', d: `M${mx - b / 2} 260V${260 - h + r}q0-${r} ${r}-${r}h${b - 2 * r}q${r} 0 ${r} ${r}V260z` }),
         svg('text', { class: 'stark', x: mx, y: 260 - h - 7, 'text-anchor': 'middle' }, p.satz.wdh)];
       s.append(...t);
       return { p, t, neu: !i || p.satz.kg !== da[i - 1].satz.kg };
     });
-    for (let i = 0; i < n; i++) if (!eng || i % jede === 0) { const d = new Date(tagePlus(start, i * 7)); s.append(svg('text', { x: sp * (i + 0.5), y: H - 10, 'text-anchor': eng && !i ? 'start' : 'middle' }, `${d.getDate()}.${d.getMonth() + 1}.`)); }
+    for (let i = 0; i < n; i++) if ((n - 1 - i) % jede === 0) { const d = new Date(tagePlus(start, i * 7)); s.append(svg('text', { x: i === n - 1 ? Math.min(W, sp * (i + 0.5) + 17) : sp * (i + 0.5), y: H - 10, 'text-anchor': i === n - 1 ? 'end' : eng && sp * (i + 0.5) < 18 ? 'start' : 'middle' }, `${d.getDate()}.${d.getMonth() + 1}.`)); }
     let jetzt;
     const auf = (p) => {
       if (p === jetzt) return;
@@ -696,6 +809,7 @@
       band.setAttribute('x', Math.min(W - Math.max(sp, 30), Math.max(0, x(p) - Math.max(sp, 30) / 2)));
       teile.forEach(({ p: q, t, neu }) => {
         const hier = q === p;
+        t[0].style.display = hier || !eng ? '' : 'none';
         t[1].style.display = hier || (!eng && neu) || (eng && q === da[0] && x(p) - x(q) > 56) ? '' : 'none';
         t[2].classList.toggle('blass', !hier);
         t[3].style.display = hier || !eng ? '' : 'none';
@@ -712,7 +826,7 @@
   // Kleine Kurve in der Liste: Kraft pro Woche, höchstens die letzten 12.
   function funke(w) {
     const v = w.slice(-12).map((p) => p.v), min = Math.min(...v), max = Math.max(...v);
-    const s = svg('svg', { class: 'funke graph', viewBox: '0 0 64 30', 'aria-hidden': 'true' });
+    const s = svg('svg', { class: 'funke', viewBox: '0 0 64 30', 'aria-hidden': 'true' });
     const x = (i) => (v.length < 2 ? 58 : 2 + (i / (v.length - 1)) * 56), y = (k) => (max === min ? 15 : 26 - ((k - min) / (max - min)) * 22);
     s.append(svg('path', { d: v.map((k, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(k).toFixed(1)}`).join(''), fill: 'none', stroke: 'var(--akzent)', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }), svg('circle', { cx: x(v.length - 1), cy: y(v.at(-1)), r: 4, fill: 'var(--akzent)' }));
     return s;
@@ -720,18 +834,21 @@
 
   /* Fortschritt */
   let monat = null, graphAlles = false;
-  const zurUebung = (id) => { stand.uebung = id; stand.modus = 'uebung'; graphAlles = false; oeffne('fortschritt'); };
+  const zurUebung = (id) => { stand.uebung = id; stand.modus = 'uebung'; graphAlles = false; oeffne('fortschritt', 1); };
   function zeigeFortschritt() {
-    const box = el('section', 'rolle'), u = stand.modus === 'uebung' && stand.uebung ? alleUebungen().get(stand.uebung) : null;
-    if (u) { kopf('', null, null, ['Alle Übungen', Z.zurueck, () => { stand.uebung = null; oeffne('fortschritt'); }]); uebungSeite(box, u); }
-    else {
-      kopf(umschalter({ monat: 'Monat', uebung: 'Übungen' }, stand.modus, (m) => { stand.modus = m; stand.uebung = null; monat = null; oeffne('fortschritt'); }));
-      (stand.modus === 'uebung' ? uebungListe : monatSeite)(box);
+    const u = stand.modus === 'uebung' && stand.uebung ? alleUebungen().get(stand.uebung) : null;
+    if (u) {
+      kopf(u.name, ['Alle Übungen', Z.zurueck, () => { stand.uebung = null; oeffne('fortschritt', -1); }]);
+      zeigeSeite('uebung' + u.id, u.name, null, ...uebungSeite(u));
+      return;
     }
-    buehne.replaceChildren(box);
+    kopf('Fortschritt');
+    zeigeSeite('fortschritt' + stand.modus, 'Fortschritt', null,
+      umschalter({ monat: 'Monat', uebung: 'Übungen' }, stand.modus, (m) => { stand.modus = m; stand.uebung = null; monat = null; speichern(); zeigeFortschritt(); }),
+      ...(stand.modus === 'uebung' ? uebungListe() : monatSeite()));
   }
-  function monatSeite(box) {
-    const jetzt = monatVon(Date.now()), m = monat || jetzt;
+  function monatSeite() {
+    const jetzt = monatVon(Date.now()), m = monat || jetzt, mName = monatName(m, { month: 'long' });
     const erster = stand.trainings[0] ? monatVon(stand.trainings[0].ende) : jetzt;
     const nav = el('div', 'monat'), geheM = (n) => { monat = monatPlus(m, n); zeigeFortschritt(); };
     const zur = knopf('', null, () => geheM(-1)), vor = knopf('', null, () => geheM(1));
@@ -740,27 +857,40 @@
     zur.disabled = m <= erster; vor.disabled = m >= jetzt;
     nav.append(el('h2', '', monatName(m)), zur, vor);
     const hier = imMonat(m), vergleich = monatsVergleich(m), rekorde = vergleich.filter((v) => v.bestwert).length;
-    const tafel = el('section', 'tafel'), g = bis(gesamtstaerke(), monatStart(monatPlus(m, 1)));
-    tafel.append(el('strong', '', prozent(monatsPlus(m))), el('p', '', m === erster ? 'Kraft seit deinem ersten Training' : `Kraft gegenüber ${monatName(monatPlus(m, -1), { month: 'long' })}${rekorde ? `, ${rekorde} ${rekorde === 1 ? 'Bestwert' : 'Bestwerte'}` : ''}`),
-      linie(g, prozent, 'Kraft aller Übungen seit dem Start', (p) => `${prozent(p.v)} seit dem Start`, 40));
-    if (!stand.trainings.length) tafel.replaceChildren(el('strong', '', 'Start'), el('p', '', 'Nach deinem ersten Training siehst du hier jeden Monat, wie viel stärker du geworden bist.'));
-    const ziel = zielZeile(m, () => { if (m === jetzt) zielBlatt(m); });
-    box.append(nav, tafel, abschnitt('Monatsziel', ziel, m === jetzt ? knopf('neben', ziel ? 'Ziel ändern' : `Ziel für ${monatName(m, { month: 'long' })} setzen`, () => zielBlatt(m)) : !ziel && el('p', '', 'In diesem Monat gab es kein Ziel.')),
-      ...(stand.trainings.length ? [abschnitt(`${hier.length} ${hier.length === 1 ? 'Training' : 'Trainings'}${stand.ziele[m] ? ` von ${stand.ziele[m].trainings}` : ''}`,saeulen(m))] : []));
-    if (vergleich.length) box.append(abschnitt('Kraft je Übung', el('p', '', m === erster ? 'Verglichen mit deinem ersten Mal' : 'Verglichen mit deinem Bestwert davor'), liste(vergleich.map((v) => [v.u.name, v.erst ? 'Neu' : prozent(v.plus), () => zurUebung(v.u.id), satzText(v.jetzt.satz, v.u.koerper)]))));
-    if (hier.length) box.append(abschnitt('Alle Trainings', liste([...hier].reverse().map((t) => [t.name, datum(t.ende), () => trainingBlatt(t)]))));
+    const g = bis(gesamtstaerke(), monatStart(monatPlus(m, 1))), z = zielStand(m);
+    const setzen = (name) => knopf(z ? 'link' : 'neben', name, () => zielBlatt(m));
+    const teile = [nav];
+    if (stand.trainings.length) {
+      const [wert, einheit] = prozent(monatsPlus(m)).split(' ');
+      teile.push(platte(marke(voll(V.blitz), 'Kraft'), zahlText([[wert, einheit]], 'riesig'), el('p', 'leise', m === erster ? 'seit deinem ersten Training' : `gegenüber ${monatName(monatPlus(m, -1), { month: 'long' })}${rekorde ? `, ${rekorde} ${rekorde === 1 ? 'Bestwert' : 'Bestwerte'}` : ''}`),
+        linie(g, prozent, 'Kraft aller Übungen seit dem Start', (p) => `${prozent(p.v)} seit dem Start`)));
+    } else teile.push(platte(marke(voll(V.blitz), 'Kraft'), el('p', 'leise', 'Nach deinem ersten Training siehst du hier jeden Monat, wie viel stärker du geworden bist.')));
+    const zielKarte = platte(marke(zeichen(Z.ziel), 'Monatsziel', z && m === jetzt ? setzen('Ziel ändern') : null));
+    if (z) {
+      const k = el('div', 'zielkopf'), b = el('div', 'balken'), f = el('span');
+      f.style.transform = `scaleX(${z.anteil})`;
+      b.append(f);
+      k.append(el('b', '', z.z.name), zahlText([[String(Math.round(z.anteil * 100)), '%']]));
+      zielKarte.append(k, b, el('p', 'leise', z.geschafft ? `${satzText(z.z, z.z.koerper)} geschafft` : `Ziel ${satzText(z.z, z.z.koerper)}${z.jetzt ? `, bisher ${satzText(z.jetzt, z.z.koerper)}` : ''}`));
+    } else if (m === jetzt) { const b = setzen(`Ziel für ${mName} setzen`); b.style.marginTop = '12px'; zielKarte.append(el('p', 'leise', 'Such dir eine Übung und ein Gewicht aus, das du diesen Monat schaffen willst.'), b); }
+    else zielKarte.append(el('p', 'leise', 'In diesem Monat gab es kein Ziel.'));
+    teile.push(zielKarte);
+    if (stand.trainings.length) teile.push(platte(marke(voll(V.hantel), 'Trainings'), zahlText([[String(hier.length), stand.ziele[m] ? `von ${stand.ziele[m].trainings}` : `im ${mName}`]], 'riesig'), saeulen(m)));
+    if (vergleich.length) teile.push(abschnitt('Kraft je Übung', null, liste(vergleich.map((v) => [v.u.name, v.erst ? 'Neu' : prozent(v.plus), () => zurUebung(v.u.id), satzText(v.jetzt.satz, v.u.koerper)])), el('p', 'fussnote', m === erster ? 'Verglichen mit deinem ersten Mal' : 'Verglichen mit deinem Bestwert davor')));
+    if (hier.length) teile.push(abschnitt('Alle Trainings', null, liste([...hier].reverse().map((t) => [t.name, datum(t.ende), () => trainingBlatt(t)]))));
+    return teile;
   }
   function trainingBlatt(t) {
     oeffneBlatt(t.name, el('p', 'leise', datum(t.ende, { weekday: 'long', day: 'numeric', month: 'long' })), liste(t.uebungen.map((u) => { const k = u.saetze.map((s) => satzText(s, u.koerper)).join('\n'); return [u.name, k]; })),
-      knopf('haupt', 'Schließen', schliessen), knopf('still', 'Training löschen', () => frage('Training löschen?', 'Die Sätze sind dann weg und dein Level sinkt um eins.', 'Löschen', () => { stand.trainings = stand.trainings.filter((x) => x !== t); speichern(); zeigeFortschritt(); })));
-    blatt.querySelectorAll('.liste span').forEach((s) => { s.style.whiteSpace = 'pre-line'; });
+      knopf('still rot', 'Training löschen', () => frage('Training löschen?', 'Die Sätze sind dann weg und dein Level sinkt um eins.', 'Löschen', () => { stand.trainings = stand.trainings.filter((x) => x !== t); speichern(); zeigeFortschritt(); })));
+    blatt.querySelectorAll('.wert-rechts').forEach((s) => { s.style.whiteSpace = 'pre-line'; });
   }
   function zielBlatt(m) {
     const alt = stand.ziele[m], alle = alleUebungen(), geplant = plan().flatMap((t) => t.uebungen);
     if (!geplant.length) { oeffne('plan'); melde('Lege zuerst eine Übung an'); return; }
     if (alt && !alle.has(alt.uebung)) alle.set(alt.uebung, { id: alt.uebung, name: alt.name, koerper: alt.koerper });
     const w = auswahl('Übung', [...alle.values()].map((u) => [u.id, u.name]), alt?.uebung || geplant[0].id);
-    const kg = feld('', 0, 'decimal'), wdh = feld('Wiederholungen', 8, 'numeric'), anz = feld('Trainings im Monat', alt?.trainings ?? INHALT.trainingsProMonat, 'numeric');
+    const kg = feld('Gewicht in kg', 0, 'decimal'), wdh = feld('Wiederholungen', 8, 'numeric'), anz = feld('Trainings im Monat', alt?.trainings ?? INHALT.trainingsProMonat, 'numeric');
     const info = el('p', 'leise'), fehler = el('p', 'fehler');
     const fuelle = () => {
       const u = alle.get(w.s.value), b = bester(verlauf(u.id));
@@ -772,7 +902,7 @@
     };
     w.s.onchange = fuelle;
     fuelle();
-    oeffneBlatt(`Ziel für ${monatName(m, { month: 'long' })}`, w.l, info, paar(kg.l, wdh.l), anz.l, fehler, knopf('haupt', 'Speichern', () => {
+    oeffneBlatt(`Ziel für ${monatName(m, { month: 'long' })}`, gruppe(w.l, kg.l, wdh.l), info, gruppe(anz.l), fehler, knopf('haupt', 'Speichern', () => {
       const u = alle.get(w.s.value), z = { uebung: u.id, name: u.name, koerper: !!u.koerper, kg: kg.zahl(), wdh: wdh.zahl(), trainings: anz.zahl() };
       const f = !(z.kg >= 0 && z.kg <= 999) || (!z.kg && !z.koerper) ? 'Trag ein Gewicht ein.' : !(Number.isInteger(z.wdh) && z.wdh >= 1 && z.wdh <= 200) ? 'Prüfe die Wiederholungen.' : !(Number.isInteger(z.trainings) && z.trainings >= 1 && z.trainings <= 31) ? 'Trainings: 1 bis 31.' : '';
       fehler.textContent = f;
@@ -781,62 +911,73 @@
       z.basis = (bester(bis(v, monatStart(m))) || v[0])?.v || 0; // Stand am Monatsanfang
       stand.ziele[m] = z;
       speichern(); schliessen(); zeige();
-    }), alt && knopf('still', 'Ziel löschen', () => { delete stand.ziele[m]; speichern(); schliessen(); zeige(); }));
+    }), alt && knopf('still rot', 'Ziel löschen', () => { delete stand.ziele[m]; speichern(); schliessen(); zeige(); }));
   }
-  function uebungListe(box) {
+  function uebungListe() {
     const alle = alleUebungen(), ids = [...new Set([...plan().flatMap((t) => t.uebungen.map((u) => u.id)), ...alle.keys()])];
-    if (!ids.length) { box.append(el('p', 'leer', 'Noch keine Übungen im Plan.')); return; }
-    box.append(liste(ids.map((id) => {
+    if (!ids.length) return [platte(el('p', 'leise', 'Noch keine Übungen im Plan.'))];
+    return [liste(ids.map((id) => {
       const u = alle.get(id), w = wochen(id);
-      if (!w.length) return [u.name, '', () => zurUebung(id), 'Noch kein Eintrag'];
+      if (!w.length) return [u.name, null, () => zurUebung(id), 'Noch kein Eintrag'];
       return [u.name, w.length > 1 ? plusKurz(w[0].satz, w.at(-1).satz, u.koerper) : el('span', 'plus gleich', 'Neu'), () => zurUebung(id), satzText(w.at(-1).satz, u.koerper), funke(w)];
-    })));
+    })), el('p', 'fussnote', 'Steigerung seit deinem Start')];
   }
   // In der Liste nur das Wichtigste: kg, und nur wenn das Gewicht gleich ist, die Wiederholungen.
   const plusKurz = (a, b, koerper) => (a.kg !== b.kg ? plus({ kg: a.kg, wdh: b.wdh }, b, koerper) : plus(a, b, koerper));
-  function uebungSeite(box, u) {
+  function uebungSeite(u) {
     const w = wochen(u.id), v = verlauf(u.id), b = bester(v);
-    box.append(el('h2', 'seite-titel', u.name));
-    if (!b) { box.append(el('p', 'leer', 'Noch keine Einträge. Nach dem ersten Training siehst du hier jede Woche dein Gewicht und deine Wiederholungen.'), knopf('haupt', 'Zum Training', () => oeffne('training'))); return; }
+    if (!b) { const p = platte(el('p', '', 'Nach dem ersten Training siehst du hier jede Woche dein Gewicht und deine Wiederholungen.'), knopf('haupt', 'Zum Training', () => oeffne('training'))); p.classList.add('leer'); return [p]; }
     const lesen = el('div', 'lesen');
     const waehle = (p) => {
       const davor = w[w.indexOf(p) - 1];
-      lesen.replaceChildren(el('span', 'leise', p.w === montag(Date.now()) ? 'Diese Woche' : `Woche ${wochenText(p.w)}`), el('strong', '', satzText(p.satz, u.koerper)),
+      lesen.replaceChildren(el('span', 'leise', p.w === montag(Date.now()) ? 'Diese Woche' : `Woche ${wochenText(p.w)}`), satzZahl(p.satz, u.koerper, 'riesig'),
         davor ? plus(davor.satz, p.satz, u.koerper, wochenAbstand(davor.w, p.w) === 1 ? ' zur Vorwoche' : ' zum letzten Mal') : el('span', 'plus gleich', 'Dein Start'),
         el('span', 'leise', `Alle Sätze: ${p.saetze.map((s) => satzText(s, u.koerper)).join(' | ')}`));
     };
-    box.append(lesen);
-    const spanne = wochenAbstand(w[0].w, w.at(-1).w) + 1;
-    box.append(wochenGraph(w, graphAlles, u.koerper, waehle));
-    if (spanne > 8) { const um = umschalter({ acht: 'Letzte 8 Wochen', alles: 'Alle' }, graphAlles ? 'alles' : 'acht', (x) => { graphAlles = x === 'alles'; const y = box.scrollTop; zeigeFortschritt(); buehne.firstChild.scrollTop = y; }); um.style.marginTop = '14px'; box.append(um); }
-    const fakten = el('dl', 'fakten');
-    [['Bestwert', satzText(b.satz, u.koerper)], ['Seit dem Start', plusText(w[0].satz, w.at(-1).satz)]].forEach(([k, x]) => { const d = el('div'); d.append(el('dt', '', k), el('dd', '', x)); fakten.append(d); });
-    box.append(fakten,
-      abschnitt('Woche für Woche', liste(w.map((p, i) => [satzText(p.satz, u.koerper), i ? plus(w[i - 1].satz, p.satz, u.koerper) : el('span', 'plus gleich', 'Start'), null, wochenText(p.w)]).reverse())),
-      abschnitt('Kraft', el('p', '', `Gewicht und Wiederholungen zusammengerechnet: So viel würdest du geschätzt einmal schaffen${u.koerper ? ', mit Körpergewicht' : ''}.`), linie(v, (x) => `${zahl(x, 1)} kg`, `Kraft ${u.name}`, (p) => `${zahl(p.v, 1)} kg`)));
+    const spanne = wochenAbstand(w[0].w, w.at(-1).w) + 1, graph = wochenGraph(w, graphAlles, u.koerper, waehle);
+    const fakt = (k, z, klein) => { const d = el('section', 'platte'); d.style.margin = 0; d.append(el('p', 'leise', k), z, el('p', 'leise', klein)); return d; };
+    const erster = w[0].satz, jetzt = w.at(-1).satz, dkg = jetzt.kg - erster.kg, dw = jetzt.wdh - erster.wdh, vz = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${zahl(Math.abs(n))}`;
+    const zwei = el('div', 'zwei');
+    zwei.style.marginTop = '12px';
+    zwei.append(fakt('Bestwert', satzZahl(b.satz, u.koerper), datum(b.t, { day: 'numeric', month: 'long' })), fakt('Seit dem Start', zahlText(dkg || !dw ? [[vz(dkg), 'kg']] : [[vz(dw), 'Wdh.']]), `von ${satzText(erster, u.koerper)}`));
+    return [spanne > 8 && umschalter({ acht: '8 Wochen', alles: 'Alle' }, graphAlles ? 'alles' : 'acht', (x) => { graphAlles = x === 'alles'; zeigeFortschritt(); }),
+      platte(lesen, graph), zwei,
+      abschnitt('Woche für Woche', null, liste(w.map((p, i) => [satzText(p.satz, u.koerper), i ? plus(w[i - 1].satz, p.satz, u.koerper) : el('span', 'plus gleich', 'Start'), null, wochenText(p.w)]).reverse())),
+      abschnitt('Kraft', null, platte(linie(v, (x) => `${zahl(x, 1)} kg`, `Kraft ${u.name}`, (p) => `${zahl(p.v, 1)} kg`)), el('p', 'fussnote', `Gewicht und Wiederholungen zusammengerechnet: So viel würdest du geschätzt einmal schaffen${u.koerper ? ', mit Körpergewicht' : ''}.`))];
   }
 
   /* Leiste */
   const SEITEN = {
-    home: ['Home', '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>', zeigeHome],
-    training: ['Training', '<path d="M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10"/>', zeigeTraining],
-    plan: ['Plan', '<path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/>', zeigePlan],
-    fortschritt: ['Fortschritt', '<path d="M4 4v16h16"/><path d="m8 15 4-4 3 2 5-6"/>', zeigeFortschritt],
+    home: ['Home', V.haus, zeigeHome],
+    training: ['Training', V.hantel, zeigeTraining],
+    plan: ['Plan', V.liste, zeigePlan],
+    fortschritt: ['Fortschritt', V.balken, zeigeFortschritt],
   };
-  function leiste() { document.querySelectorAll('#leiste button').forEach((b) => { if (b.dataset.b === stand.seite) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
-  const zeige = () => SEITEN[stand.seite][2]();
-  function oeffne(s) {
+  function leiste() {
+    $('leiste').style.setProperty('--i', Object.keys(SEITEN).indexOf(stand.seite));
+    document.querySelectorAll('#leiste button').forEach((b) => { if (b.dataset.b === stand.seite) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  }
+  const zeige = () => { SEITEN[stand.seite][2](); zubehoer(); };
+  // richtung: 1 schiebt die neue Seite von rechts herein, -1 von links zurück.
+  function oeffne(s, richtung = 0) {
     stand.seite = s; bearbeitet = null;
     if (s !== 'fortschritt') monat = null;
     speichern(); leiste();
     document.body.classList.toggle('fokus', s === 'training' && !!stand.laufend);
+    if (!richtung) ort = '';
     zeige();
-    buehne.firstChild?.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 260, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    buehne.firstChild?.animate(richtung ? [{ transform: `translateX(${richtung > 0 ? 100 : -30}%)`, opacity: richtung > 0 ? 1 : 0.4 }, { transform: 'none', opacity: 1 }] : [{ opacity: 0 }, { opacity: 1 }],
+      { duration: richtung ? 420 : 180, easing: richtung ? 'cubic-bezier(0.32, 0.72, 0, 1)' : 'ease-out' });
   }
-  for (const [b, [name, icon]] of Object.entries(SEITEN)) {
-    const k = knopf('', null, () => { if (b === 'fortschritt') { monat = null; stand.uebung = null; } oeffne(b); });
+  for (const [b, [name, bild]] of Object.entries(SEITEN)) {
+    const k = knopf('', null, () => {
+      if (b === stand.seite && !stand.uebung) { buehne.querySelector('.rolle')?.scrollTo({ top: 0, behavior: 'smooth' }); if (!monat) return; }
+      if (b === 'fortschritt') { monat = null; stand.uebung = null; }
+      oeffne(b);
+    });
     k.dataset.b = b;
-    k.append(zeichen(icon), name);
+    k.append(voll(bild), name);
     $('leiste').append(k);
   }
   oeffne(SEITEN[stand.seite] ? stand.seite : 'home');

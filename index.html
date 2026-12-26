@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gym-Trainer</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f2f2f7">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gym">
@@ -16,13 +16,14 @@
 </head>
 <body>
 <header class="kopf">
-  <button id="zurueck" type="button" hidden></button>
+  <button id="links" class="glas" type="button" hidden></button>
   <h1 id="titel"></h1>
-  <button id="kopfknopf" type="button"></button>
+  <button id="rechts" class="glas" type="button" hidden></button>
 </header>
 <main id="buehne"></main>
+<button id="zubehoer" type="button" hidden></button>
+<nav class="leiste glas" id="leiste" aria-label="Bereiche"></nav>
 <div id="meldung" role="status" aria-live="polite"></div>
-<nav class="leiste" id="leiste" aria-label="Bereiche"></nav>
 <dialog id="blatt"></dialog>
 <noscript>Diese App braucht JavaScript.</noscript>
 <script src="inhalt.js"></script>

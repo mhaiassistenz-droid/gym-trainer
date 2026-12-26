@@ -1,6 +1,6 @@
 // Zuerst das Neueste aus dem Netz. Kein oder schlechtes Netz (Gym-Keller): nach 1,5 s die letzte Kopie.
 const CACHE = 'gym-trainer';
-const DATEIEN = ['./', 'index.html', 'style.css', 'inhalt.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-600-normal.woff2'];
+const DATEIEN = ['./', 'index.html', 'style.css', 'inhalt.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(DATEIEN)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
