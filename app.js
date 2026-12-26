@@ -1,5 +1,19 @@
 'use strict';
 (async () => {
+  // Das Gerüst der Seite steht hier und nicht in index.html. So passt es immer zu diesem Code.
+  document.body.innerHTML = `
+    <header class="kopf">
+      <button id="links" class="glas" type="button" hidden></button>
+      <h1 id="titel"></h1>
+      <button id="rechts" class="glas" type="button" hidden></button>
+    </header>
+    <main id="buehne"></main>
+    <button id="zubehoer" type="button" hidden></button>
+    <nav class="leiste glas" id="leiste" aria-label="Bereiche"></nav>
+    <div id="meldung" role="status" aria-live="polite"></div>
+    <dialog id="blatt"></dialog>`;
+  // Neue Version im Hintergrund geladen: einmal neu laden. Eingaben sind da schon gespeichert.
+  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'neu' && !document.querySelector('dialog[open]')) location.reload(); });
   const INHALT = window.INHALT;
   const DEMO = new URLSearchParams(location.search).has('demo');
   const PAUSE_ENDE = 600;   // Sekunden, danach verschwindet die Pausenzeit
