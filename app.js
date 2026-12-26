@@ -92,10 +92,21 @@
   const planAendern = () => (stand.plan ||= structuredClone(INHALT.tage)); // erst ab der ersten Änderung zählt das Handy
   const tagMit = (id) => plan().find((t) => t.id === id);
   const umfang = (u) => `${u.saetze} × ${u.von === u.bis ? u.von : `${u.von}–${u.bis}`}`;
-  function naechsterTag() {
+  // Der Wochentag steht im Namen, z. B. „Oberkörper (Montag)“. Dran ist der Tag, der im Kalender als Erstes kommt.
+  // Heute schon gemacht: dann der nächste. Ohne Wochentage im Plan: einfach der Tag nach dem letzten Training.
+  const WOCHENTAGE = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
+  function alsNaechstes() {
+    const heute_ = new Date().toDateString(), fertig = new Set(stand.trainings.filter((t) => new Date(t.ende).toDateString() === heute_).map((t) => t.tag));
+    for (let n = 0; n <= 7; n++) {
+      const name = WOCHENTAGE[new Date(tagePlus(Date.now(), n)).getDay()];
+      const tag = plan().find((t) => t.name.toLowerCase().includes(name) && (n || !fertig.has(t.id)));
+      if (tag) return { tag, wann: ['heute', 'morgen', 'übermorgen'][n] || `in ${n} Tagen` };
+    }
     const i = plan().findIndex((t) => t.id === stand.trainings.at(-1)?.tag);
-    return plan()[(i + 1) % plan().length];
+    return { tag: plan()[(i + 1) % plan().length], wann: '' };
   }
+  const naechsterTag = () => alsNaechstes().tag;
+  const mitWann = () => { const { tag, wann } = alsNaechstes(); return tag.name + (wann && `, ${wann}`); };
 
   /* Stärke messen: geschätztes Maximalgewicht für eine Wiederholung (Epley).
      So sind 60 kg × 8 und 65 kg × 5 vergleichbar. Bei Körperübungen zählt der Körper mit. */
@@ -400,7 +411,7 @@
     document.body.classList.toggle('mit-zubehoer', da);
     if (!da) return;
     const t = el('span'), r = el('span', 'rundknopf'), tag = l ? tagMit(l.tag) : naechsterTag();
-    t.append(el('b', '', l ? 'Weiter trainieren' : 'Training starten'), el('small', '', l && tag ? `${l.name}, ${tag.uebungen.filter(fertigMit).length} von ${tag.uebungen.length}` : (l || tag).name));
+    t.append(el('b', '', l ? 'Weiter trainieren' : 'Training starten'), el('small', '', l && tag ? `${l.name}, ${tag.uebungen.filter(fertigMit).length} von ${tag.uebungen.length}` : l ? l.name : mitWann()));
     r.append(voll(V.start));
     z.replaceChildren(t, r);
     z.onclick = () => (stand.laufend ? oeffne('training') : starte(naechsterTag().id));
@@ -423,11 +434,11 @@
     const l = stand.laufend;
     if (!l) {
       kopf('Training');
-      const dran = naechsterTag(), rest = plan().filter((t) => t !== dran);
+      const { tag: dran, wann } = alsNaechstes(), rest = plan().filter((t) => t !== dran);
       const tagKarte = (t) => {
         const zuletzt = stand.trainings.filter((x) => x.tag === t.id).at(-1), k = knopf('platte tagkarte' + (t === dran ? ' dran' : ''), null, () => starte(t.id)), r = el('span', 'rundknopf');
         r.append(voll(V.start));
-        if (t === dran) k.append(el('em', '', 'Als Nächstes'));
+        if (t === dran) k.append(el('em', '', `Als Nächstes${wann && `, ${wann}`}`));
         k.append(el('h2', '', t.name), r, el('p', '', `${t.uebungen.length} ${t.uebungen.length === 1 ? 'Übung' : 'Übungen'}${zuletzt ? `, zuletzt ${datum(zuletzt.ende)}` : ''}`));
         if (t.uebungen.length) k.append(el('p', 'vorschau', t.uebungen.map((u) => u.name).join(', ')));
         return k;
@@ -647,7 +658,7 @@
     box.append(mitte, platte(raster));
     if (staerker.length) box.append(abschnitt(`${staerker.length} ${staerker.length === 1 ? 'Übung' : 'Übungen'} gesteigert`, null, liste(staerker)));
     else if (erstes) box.append(el('p', 'fussnote', 'Ab dem nächsten Mal siehst du hier, was du gesteigert hast.'));
-    box.append(el('p', 'fussnote', `Als Nächstes: ${naechsterTag().name}`), knopf('haupt', 'Fertig', () => oeffne('home')));
+    box.append(el('p', 'fussnote', `Als Nächstes: ${mitWann()}`), knopf('haupt', 'Fertig', () => oeffne('home')));
     buehne.replaceChildren(box);
     document.body.classList.add('fokus');
   }
@@ -676,7 +687,7 @@
     const i = plan().findIndex((t) => t.id === id), tag = plan()[i];
     const name = feld('Name', tag?.name || ''), fehler = el('p', 'fehler');
     const rum = (r) => { const b = knopf('neben', r < 0 ? 'Weiter vor' : 'Weiter zurück', () => { verschiebe(planAendern(), i, r); speichern(); zeigePlan(); schliessen(); }); b.disabled = !plan()[i + r]; return b; };
-    oeffneBlatt(tag ? 'Tag ändern' : 'Neuer Tag', gruppe(name.l), fehler, knopf('haupt', 'Speichern', () => {
+    oeffneBlatt(tag ? 'Tag ändern' : 'Neuer Tag', gruppe(name.l), el('p', 'leise', 'Steht ein Wochentag im Namen, schlägt dir die App das Training passend zum Kalender vor.'), fehler, knopf('haupt', 'Speichern', () => {
       const n = name.i.value.trim();
       if (!n) { fehler.textContent = 'Der Tag braucht einen Namen.'; return; }
       const p = planAendern();
@@ -995,6 +1006,14 @@
     $('leiste').append(k);
   }
   oeffne(SEITEN[stand.seite] ? stand.seite : 'home');
+  // App lag im Hintergrund und inzwischen ist ein neuer Tag: Anzeige auffrischen.
+  let gezeigt = new Date().toDateString();
+  document.addEventListener('visibilitychange', () => {
+    const jetzt = new Date().toDateString();
+    if (document.hidden || jetzt === gezeigt || blatt.open || document.body.classList.contains('fokus')) return;
+    gezeigt = jetzt;
+    zeige();
+  });
   navigator.storage?.persist?.().catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
