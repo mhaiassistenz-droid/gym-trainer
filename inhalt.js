@@ -4,10 +4,20 @@
             Gleiche id an zwei Tagen = gemeinsamer Verlauf (z. B. Seitenhebemaschine).
    saetze   Anzahl Sätze · von / bis: Wiederholungen
    schritt  um so viel kg ändern Plus und Minus das Gewicht
-   koerper  true bei Übungen mit dem eigenen Körper. Eingetragen wird dann nur das Zusatzgewicht. */
+   koerper  true bei Übungen mit dem eigenen Körper. Eingetragen wird dann nur das Zusatzgewicht.
+
+   SPORT: was unter „Hinzufügen“ zur Wahl steht. art bestimmt, was man einträgt:
+   zeit = Zeit pro Lauf · strecke = Strecke und Dauer (einheit km oder m, kmh zeigt km/h statt Zeit pro km) · haken = nur abhaken */
 window.INHALT = {
   koerpergewicht: 75,   // Platzhalter, bis du in der App dein Gewicht einträgst
-  trainingsProMonat: 8, // Vorschlag fürs Monatsziel
+  sport: [
+    { id: 'sprint', titel: 'Sprints', name: 'Sprint 40 m', art: 'zeit', saetze: 6 },
+    { id: 'laufen', name: 'Laufen', art: 'strecke', einheit: 'km', schritt: 0.5 },
+    { id: 'schwimmen', name: 'Schwimmen', art: 'strecke', einheit: 'm', schritt: 50 },
+    { id: 'radfahren', name: 'Radfahren', art: 'strecke', einheit: 'km', schritt: 1, kmh: true },
+    { id: 'fussball', name: 'Fußball', art: 'haken' },
+    { id: 'dehnen', name: 'Dehnen', art: 'haken' },
+  ],
   tage: [
     { id: 'montag', name: 'Oberkörper (Montag)', uebungen: [
       { id: 'bankdruecken', name: 'Bankdrücken mit Langhantel', saetze: 2, von: 6, bis: 8, schritt: 2.5 },
