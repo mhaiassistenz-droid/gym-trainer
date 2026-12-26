@@ -18,3 +18,8 @@ window.DEMO = (tage) => {
   }
   return trainings;
 };
+// Erfundenes Körpergewicht: einmal pro Woche, mit normalen Schwankungen.
+window.DEMO_WIEGEN = () => Array.from({ length: 17 }, (_, i) => {
+  const t = new Date(Date.now() - (16 - i) * 6048e5); t.setHours(8, 0, 0, 0);
+  return { t: +t, kg: Math.round((70.6 + i * 0.24 + [0, 0.3, -0.2, 0.1, -0.3][i % 5]) * 10) / 10 };
+});

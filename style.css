@@ -3,6 +3,7 @@
 :root {
   --akzent: oklch(0.645 0.155 244);         /* helles Blau, weiße Schrift darauf nur groß */
   --akzent-2: oklch(0.81 0.115 218);         /* innerer Ring, heller Ton derselben Farbe */
+  --akzent-3: oklch(0.56 0.16 257);          /* innerster Ring */
   --akzent-text: oklch(0.51 0.14 248);       /* für kleine Schrift, gut lesbar */
   --akzent-hauch: oklch(0.645 0.155 244 / 0.14);
   --grund: #fff;
@@ -120,12 +121,12 @@ button.reihe:active { background: var(--fuell); }
 /* Home */
 .ringkarte { display: grid; justify-items: center; gap: 18px; padding: 24px 18px 20px; }
 .ringe { width: clamp(168px, 30dvh, 248px); aspect-ratio: 1; overflow: visible; }
-.ringe circle { fill: none; stroke-width: 24; stroke-linecap: round; }
+.ringe circle { fill: none; stroke-width: 20; stroke-linecap: round; }
 .ringe .bahn { opacity: 0.16; }
 .ringe .voran { transform: rotate(-90deg); transform-origin: 130px 130px; animation: ring 1100ms var(--ios) var(--w, 0ms) both; }
 @keyframes ring { from { stroke-dashoffset: var(--u); opacity: 0; } 12% { opacity: 1; } }
-.ringe text { text-anchor: middle; font-family: var(--rund); font-weight: 700; font-size: 66px; fill: var(--tinte); letter-spacing: -0.02em; }
-.ringe .klein { font: 600 17px -apple-system, system-ui, sans-serif; fill: var(--leise); letter-spacing: 0; }
+.ringe text { text-anchor: middle; font-family: var(--rund); font-weight: 700; font-size: 54px; fill: var(--tinte); letter-spacing: -0.02em; }
+.ringe .klein { font: 600 16px -apple-system, system-ui, sans-serif; fill: var(--leise); letter-spacing: 0; }
 .ringe .funken { stroke: var(--akzent); stroke-width: 6; stroke-linecap: round; opacity: 0; }
 .neu .ringe .funken { animation: funken 750ms cubic-bezier(0.16, 1, 0.3, 1) calc(950ms + var(--i) * 14ms) both; }
 @keyframes funken { from { opacity: 0; transform: rotate(var(--g)) translateY(16px); } 30% { opacity: 1; } to { opacity: 0; transform: rotate(var(--g)) translateY(-20px); } }
@@ -137,6 +138,9 @@ button.reihe:active { background: var(--fuell); }
 .zwei .name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zwei .name i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--akzent); }
 .zwei .name i.zwo { background: var(--akzent-2); }
+.zwei .name i.drei { background: var(--akzent-3); }
+.zwei.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.zwei.drei .zahl { font-size: 1.5rem; margin: 2px 0; white-space: nowrap; }
 .zwei .platte { padding: 16px; }
 .zwei .platte .zahl { font-size: 1.625rem; margin: 3px 0 2px; }
 .zwei p { font-size: 0.9375rem; color: var(--leise); }
@@ -165,9 +169,9 @@ body::after { content: ""; position: fixed; z-index: 1; inset: auto 0 0; height:
 .fokus::after { display: none; }
 
 /* Leiste */
-.leiste { position: fixed; z-index: 2; left: 50%; bottom: var(--unten); transform: translateX(-50%); display: grid; grid-template-columns: repeat(4, 1fr); width: min(calc(100% - 32px), 440px); height: 64px; padding: 4px; border-radius: 32px; transition: transform 380ms var(--ios), visibility 380ms; }
-.leiste::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 28px; background: rgb(118 118 128 / 0.15); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform 560ms var(--feder); }
-.leiste button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 28px; font-size: 0.75rem; font-weight: 600; transition: color 180ms; }
+.leiste { position: fixed; z-index: 2; left: 50%; bottom: var(--unten); transform: translateX(-50%); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: min(calc(100% - 32px), 440px); height: 64px; padding: 4px; border-radius: 32px; transition: transform 380ms var(--ios), visibility 380ms; }
+.leiste::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 5); border-radius: 28px; background: rgb(118 118 128 / 0.15); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform 560ms var(--feder); }
+.leiste button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 28px; font-size: 0.6875rem; font-weight: 600; transition: color 180ms; }
 .leiste .zeichen { width: 26px; height: 26px; }
 .leiste button[aria-current] { color: var(--akzent-text); }
 .leiste button[aria-current] .zeichen { color: var(--akzent); }
@@ -265,6 +269,8 @@ body::after { content: ""; position: fixed; z-index: 1; inset: auto 0 0; height:
 .graph .weg { fill: none; stroke: var(--akzent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .graph .punkt { fill: var(--akzent); stroke: var(--platte); stroke-width: 2.5; }
 .graph .zeiger { stroke: rgb(60 60 67 / 0.4); opacity: 0; }
+.graph .ziellinie { stroke: var(--akzent-text); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }
+.graph text.zieltext { font-weight: 600; fill: var(--akzent-text); }
 .graph .band { fill: var(--fuell); }
 .graph .saeule { fill: var(--akzent); }
 .graph .blass { fill: oklch(0.645 0.155 244 / 0.3); }
@@ -274,6 +280,10 @@ body::after { content: ""; position: fixed; z-index: 1; inset: auto 0 0; height:
 .lesen { display: grid; justify-items: start; gap: 5px; min-height: 128px; }
 .lesen .leise { font-size: 0.9375rem; }
 .rolle > .umschalter { margin-bottom: 14px; }
+.geplant { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 14px 0 -8px; padding-top: 8px; border-top: 0.5px solid var(--linie); text-align: left; line-height: 1.25; }
+.geplant b { flex: 1; min-width: 0; font-weight: 500; }
+.geplant small { display: block; margin-top: 2px; font-size: 0.9375rem; font-weight: 400; color: var(--leise); }
+.geplant .pfeil { width: 15px; height: 15px; stroke-width: 3; color: rgb(60 60 67 / 0.32); }
 .leer { display: grid; gap: 16px; color: var(--leise); }
 
 /* Blatt von unten und Rückfrage */
@@ -319,7 +329,7 @@ dialog.alarm[open] { animation: auf 260ms var(--ios); }
 .alarm .paar { margin-top: 14px; }
 .alarm .neben { background: var(--fuell); }
 
-@media (max-width: 359px) { .satz .wert-rechts, .satz b small { font-size: 0.875rem; } .satz { padding-left: 14px; padding-right: 14px; gap: 10px; } .satz b small { white-space: nowrap; } .satz.fertig b small { display: none; } .leiste button { font-size: 0.6875rem; } .gross h2 { font-size: 1.875rem; } .wert { padding: 10px 12px; } .kopf h1 { max-width: 38vw; } }
+@media (max-width: 359px) { .satz .wert-rechts, .satz b small { font-size: 0.875rem; } .satz { padding-left: 14px; padding-right: 14px; gap: 10px; } .satz b small { white-space: nowrap; } .satz.fertig b small { display: none; } .leiste button { font-size: 0.5938rem; } .zwei.drei { gap: 8px; } .zwei.drei .zahl { font-size: 1.1875rem; } .zwei.drei p, .zwei.drei .name { font-size: 0.8125rem; } .gross h2 { font-size: 1.875rem; } .wert { padding: 10px 12px; } .kopf h1 { max-width: 38vw; } }
 @media (max-height: 740px) { .karte { gap: 10px; padding-top: 6px; } .karte > .oben h2 { font-size: 1.375rem; } .wert { padding: 8px 14px; } .wert input { font-size: 2.5rem; } .wert button { width: 50px; height: 50px; } .eingabe { gap: 10px; } .satz { min-height: 48px; padding-top: 6px; padding-bottom: 6px; } }
 @media (max-height: 600px) { .satz b small { margin: 0; } .satz { min-height: 46px; padding-top: 4px; padding-bottom: 4px; } .geschafft .kreis { display: none; } .geschafft .zahl { font-size: 2.5rem; } .wert { padding: 4px 12px; } .wert input { font-size: 2.125rem; } .wert button { width: 46px; height: 46px; } .haupt { min-height: 50px; } .lauf { padding-top: calc(var(--oben) + 54px); } .fuss { min-height: 50px; padding-top: 2px; } .fuss button { width: 44px; height: 44px; } .karte { gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; } }

@@ -6,7 +6,7 @@
    schritt  um so viel kg ändern Plus und Minus das Gewicht
    koerper  true bei Übungen mit dem eigenen Körper. Eingetragen wird dann nur das Zusatzgewicht. */
 window.INHALT = {
-  koerpergewicht: 75,   // Platzhalter, in der App unter Plan änderbar
+  koerpergewicht: 75,   // Platzhalter, bis du in der App dein Gewicht einträgst
   trainingsProMonat: 8, // Vorschlag fürs Monatsziel
   tage: [
     { id: 'montag', name: 'Oberkörper (Montag)', uebungen: [
