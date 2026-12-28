@@ -34,6 +34,7 @@ self.addEventListener('install', (e) => e.waitUntil((async () => {
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim().then(() => ersetzt && melden())));
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  if (/\/demo[^/]*$/.test(new URL(e.request.referrer || e.request.url).pathname)) return;   // die Vorschau kommt immer frisch aus dem Netz, nie gemischt mit der Kopie
   const kopie = caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true }));
   e.respondWith(kopie.then((k) => k || fetch(e.request)));
   if (e.request.mode === 'navigate') e.waitUntil(kopie.then((k) => k && erneuern()).catch(() => {}));

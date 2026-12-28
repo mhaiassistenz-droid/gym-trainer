@@ -13,9 +13,9 @@
     <div id="meldung" role="status" aria-live="polite"></div>
     <dialog id="blatt"></dialog>`;
   // Neue Version im Hintergrund geladen: einmal neu laden. Eingaben sind da schon gespeichert.
-  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'neu' && !document.querySelector('dialog[open], form.konto')) location.reload(); });
+  const DEMO = new URLSearchParams(location.search).has('demo');   // Vorschau mit erfundenen Daten, siehe demo.js
+  if (!DEMO) navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'neu' && !document.querySelector('dialog[open], form.konto')) location.reload(); });
   const INHALT = window.INHALT;
-  const DEMO = new URLSearchParams(location.search).has('demo');
   const PAUSE_ENDE = 600;   // Sekunden, danach verschwindet die Pausenzeit
   const $ = (id) => document.getElementById(id);
   const buehne = $('buehne'), blatt = $('blatt');
@@ -82,22 +82,23 @@
   // Der Stand auf dem Handy gehört dem Konto, das sich hier zuerst angemeldet hat. Meldet sich jemand anderes an, bekommt er einen eigenen.
   const BESITZER = 'gym-trainer-konto';
   const keyFuer = (id) => { let b = null; try { b = localStorage.getItem(BESITZER); } catch { /* gesperrt */ } return id && b && b !== id ? `gym-trainer-1-${id}` : 'gym-trainer-1'; };
-  const KEY = DEMO ? 'gym-trainer-demo-3' : keyFuer(window.Konto?.wer()?.id);
+  const KEY = keyFuer(window.Konto?.wer()?.id);
   const leererStand = () => ({ v: 1, plan: null, trainings: [], laufend: null, ziele: {}, koerpergewicht: null, wiegen: [], wiegeZiele: {}, seite: 'home', modus: 'monat', uebung: null, planTag: null });
   let stand = leererStand();
-  const roh = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
+  const roh = DEMO ? null : (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();   // die Vorschau liest und speichert nichts
+  if (DEMO) await new Promise((ok) => { const s = el('script'); s.src = 'demo.js'; s.onload = s.onerror = ok; document.head.append(s); });
   if (roh) {
     try { stand = pruefeStand(JSON.parse(roh)); } catch { try { localStorage.setItem(KEY + '-defekt', roh); } catch { /* voll */ } }
   } else if (DEMO) {
-    await new Promise((ok) => { const s = el('script'); s.src = 'demo.js'; s.onload = s.onerror = ok; document.head.append(s); });
     stand.plan = window.DEMO_PLAN?.(INHALT.tage) || null;
     stand.trainings = window.DEMO?.(stand.plan) || [];
     stand.wiegen = window.DEMO_WIEGEN?.() || [];
     stand.wiegeZiele = Object.fromEntries([-3, -2, -1, 0].map((n) => [monatPlus(monatVon(Date.now()), n), { plus: 1 }]));
+    window.DEMO_START?.(stand);
   }
-  const abgleich = DEMO ? null : window.Abgleich;   // bringt alles ins Konto, siehe abgleich.js. Fehlt er, läuft die App ohne
+  const abgleich = DEMO ? window.DEMO_ABGLEICH : window.Abgleich;   // bringt alles ins Konto, siehe abgleich.js. Fehlt er, läuft die App ohne
   function speichern(still) {
-    try { localStorage.setItem(KEY, JSON.stringify(stand)); } catch { melde('Speichern geht nicht. Speicher voll oder privater Modus?'); }
+    if (!DEMO) try { localStorage.setItem(KEY, JSON.stringify(stand)); } catch { melde('Speichern geht nicht. Speicher voll oder privater Modus?'); }
     if (!still) abgleich?.bald();
   }
   // Wirft bei allem, was die App später zum Absturz bringen würde.
@@ -1425,5 +1426,5 @@
     zeige();
   });
   navigator.storage?.persist?.().catch(() => {});
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!DEMO && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
