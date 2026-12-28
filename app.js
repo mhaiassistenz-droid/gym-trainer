@@ -13,7 +13,7 @@
     <div id="meldung" role="status" aria-live="polite"></div>
     <dialog id="blatt"></dialog>`;
   // Neue Version im Hintergrund geladen: einmal neu laden. Eingaben sind da schon gespeichert.
-  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'neu' && !document.querySelector('dialog[open]')) location.reload(); });
+  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'neu' && !document.querySelector('dialog[open], form.konto')) location.reload(); });
   const INHALT = window.INHALT;
   const DEMO = new URLSearchParams(location.search).has('demo');
   const PAUSE_ENDE = 600;   // Sekunden, danach verschwindet die Pausenzeit
@@ -31,6 +31,7 @@
     hoch: '<path d="M12 20V5M5.500 11 12 4.500 18.500 11"/>', tief: '<path d="M12 4V19M5.500 13 12 19.500 18.500 13"/>', zurueck: '<path d="m15 5-7 7 7 7"/>', vor: '<path d="m9 5 7 7-7 7"/>', runter: '<path d="m5 9 7 7 7-7"/>',
     achtung: '<path d="M12 4.500V13.500M12 18.700V19"/>', minus: '<path d="M5 12h14"/>', plus: '<path d="M12 5v14M5 12h14"/>', haken: '<path d="m5 13 4.500 4.500L19 7"/>', zu: '<path d="M6 6l12 12M18 6 6 18"/>',
     teilen: '<path d="M12 15V3.500M8 7l4-4 4 4M8 10.500H6.500a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6.500a2 2 0 0 0-2-2H16"/>', laden: '<path d="M12 3v11.500M8 11l4 4 4-4M8 8H6.500a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2H16"/>',
+    raus: '<path d="M14 4.500H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M11 12h9.500M17 8.500 20.500 12 17 15.500"/>',
     ziel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r="0.500"/>',
   };
   // Gefüllte Zeichen
@@ -43,6 +44,7 @@
     blitz: '<path d="M13.900 2.300 4.900 13.100A.9.900 0 0 0 5.600 14.600H10.700L9.200 21.100A.7.700 0 0 0 10.400 21.700L19.300 10.900A.9.900 0 0 0 18.600 9.400H13.600L15.100 2.900A.7.700 0 0 0 13.900 2.300Z"/>',
     waage: '<path fill-rule="evenodd" d="M7 3H17A4 4 0 0 1 21 7V17A4 4 0 0 1 17 21H7A4 4 0 0 1 3 17V7A4 4 0 0 1 7 3ZM12 6.200C9.300 6.200 7.100 7.300 5.900 9L8.700 12.200A1.200 1.200 0 0 0 9.600 12.600H14.400A1.200 1.200 0 0 0 15.300 12.200L18.100 9C16.900 7.300 14.700 6.200 12 6.200Z"/><path d="M11.200 12.200 12.700 8.100A.6.600 0 0 1 13.800 8.500L12.800 12.600Z"/>',
   };
+  V.kamera = '<path fill-rule="evenodd" d="M9.700 4H14.300A1.500 1.500 0 0 1 15.500 4.600L16.800 6.400H18.500A3.500 3.500 0 0 1 22 9.900V16.500A3.500 3.500 0 0 1 18.500 20H5.500A3.500 3.500 0 0 1 2 16.500V9.900A3.500 3.500 0 0 1 5.500 6.400H7.200L8.500 4.600A1.500 1.500 0 0 1 9.700 4ZM12 8.700A4.300 4.300 0 1 0 12 17.300A4.300 4.300 0 1 0 12 8.700Z"/><circle cx="12" cy="13" r="2.500"/>';
   const voll = (pfad) => zeichen(pfad, 'voll');
   const zahl = (v, stellen = 2) => v.toLocaleString('de-DE', { maximumFractionDigits: stellen });
   const prozent = (v) => `${v > 0.049 ? '+' : ''}${zahl(Math.abs(v) < 0.05 ? 0 : v, 1)} %`;
@@ -77,7 +79,10 @@
   const merkmale = (u) => Object.fromEntries(['art', 'einheit', 'kmh'].filter((k) => u?.[k]).map((k) => [k, u[k]]));
 
   /* Speicher: nur auf diesem Handy, nach jeder Aktion gesichert. */
-  const KEY = DEMO ? 'gym-trainer-demo-3' : 'gym-trainer-1';
+  // Der Stand auf dem Handy gehört dem Konto, das sich hier zuerst angemeldet hat. Meldet sich jemand anderes an, bekommt er einen eigenen.
+  const BESITZER = 'gym-trainer-konto';
+  const keyFuer = (id) => { let b = null; try { b = localStorage.getItem(BESITZER); } catch { /* gesperrt */ } return id && b && b !== id ? `gym-trainer-1-${id}` : 'gym-trainer-1'; };
+  const KEY = DEMO ? 'gym-trainer-demo-3' : keyFuer(window.Konto?.wer()?.id);
   const leererStand = () => ({ v: 1, plan: null, trainings: [], laufend: null, ziele: {}, koerpergewicht: null, wiegen: [], wiegeZiele: {}, seite: 'home', modus: 'monat', uebung: null, planTag: null });
   let stand = leererStand();
   const roh = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
@@ -90,8 +95,10 @@
     stand.wiegen = window.DEMO_WIEGEN?.() || [];
     stand.wiegeZiele = Object.fromEntries([-3, -2, -1, 0].map((n) => [monatPlus(monatVon(Date.now()), n), { plus: 1 }]));
   }
-  function speichern() {
+  const abgleich = DEMO ? null : window.Abgleich;   // bringt alles ins Konto, siehe abgleich.js. Fehlt er, läuft die App ohne
+  function speichern(still) {
     try { localStorage.setItem(KEY, JSON.stringify(stand)); } catch { melde('Speichern geht nicht. Speicher voll oder privater Modus?'); }
+    if (!still) abgleich?.bald();
   }
   // Wirft bei allem, was die App später zum Absturz bringen würde.
   function pruefeStand(s) {
@@ -124,12 +131,17 @@
   const umfang = (u) => (istKraft(u) ? `${u.saetze} × ${u.von === u.bis ? u.von : `${u.von}–${u.bis}`}` : hatSaetze(u) ? `${u.saetze} ${u.saetze === 1 ? ART[u.art].satz : ART[u.art].saetze}` : ART[u.art].kurz);
   // Der Wochentag steht im Namen, z. B. „Oberkörper (Montag)“. Dran ist der Tag, der im Kalender als Erstes kommt.
   // Heute schon gemacht: dann der nächste. Ohne Wochentage im Plan: einfach der Tag nach dem letzten Training.
+  const tagText = (t) => { const d = new Date(t); return `${monatVon(t)}-${String(d.getDate()).padStart(2, '0')}`; };
+  const kurzName = (name) => (ohneTage(name) || name).slice(0, 60);   // so heißt der Tag in Grow, ohne Wochentage
   const WOCHENTAGE = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
   function alsNaechstes() {
     const heute_ = new Date().toDateString(), fertig = new Set(stand.trainings.filter((t) => new Date(t.ende).toDateString() === heute_).map((t) => t.tag));
+    const verlegt = abgleich?.verlegt() || [], am = (t, tag) => t.name.toLowerCase().includes(WOCHENTAGE[new Date(`${tag}T12:00`).getDay()]);
     for (let n = 0; n <= 7; n++) {
-      const name = WOCHENTAGE[new Date(tagePlus(Date.now(), n)).getDay()];
-      const tag = plan().find((t) => t.name.toLowerCase().includes(name) && (n || !fertig.has(t.id)));
+      const d = tagText(tagePlus(Date.now(), n));
+      // In Grow verlegt: zählt am neuen Tag statt am alten
+      const dran = (t) => (am(t, d) && !verlegt.some((v) => v.tag === d && v.plan === kurzName(t.name))) || verlegt.some((v) => v.auf === d && v.plan === kurzName(t.name) && am(t, v.tag));
+      const tag = plan().find((t) => dran(t) && (n || !fertig.has(t.id)));
       if (tag) return { tag, wann: ['heute', 'morgen', 'übermorgen'][n] || `in ${n} Tagen` };
     }
     const i = plan().findIndex((t) => t.id === stand.trainings.at(-1)?.tag);
@@ -440,7 +452,9 @@
     box.append(wert('', 'Trainings', zahlText([[String(imMonat(m).length), `/ ${n}`]]), monatName(m, { month: 'long' }), zumMonat),
       ...!zweit ? [] : [z?.z.uebung ? wert('zwo', kraftRing ? 'Kraft' : 'Ziel', zahlText([[String(Math.round(z.anteil * 100)), '%']]), satzText(z.z, z.z), zumMonat)
         : wert('zwo', kraftRing ? 'Kraft' : 'Ziel', ...offen(stand.ziele[n1], 'Monatsziel'), () => (stand.ziele[n1] ? zumMonat() : zielBlatt(z ? m : zielMonat(stand.ziele))))],
-      g?.plus ? wert('drei', 'Gewicht', zahlText([[mitZeichen(g.diff, 'kg').split(' ')[0], 'kg']]), `Ziel ${mitZeichen(g.plus, 'kg')}`, zumGewicht)
+      // Groß steht, was man wiegt, darunter die Veränderung in diesem Monat
+      stand.wiegen.length ? wert('drei', 'Gewicht', zahlText([[zahl(stand.wiegen.at(-1).kg, 1), 'kg']]), g?.plus ? `${g.diff ? mitZeichen(g.diff, 'kg').split(' ')[0] : '0'} von ${mitZeichen(g.plus, 'kg')}`.replaceAll(' ', '\u00a0') : stand.wiegeZiele[n1] ? `Ziel ab ${monatName(n1, { month: 'long' })}` : 'Ziel setzen', zumGewicht)
+        : g?.plus ? wert('drei', 'Gewicht', zahlText([['Wiegen']], 'setzen'), `Ziel ${mitZeichen(g.plus, 'kg')}`, zumGewicht)
         : wert('drei', 'Gewicht', ...offen(stand.wiegeZiele[n1], 'Monatsziel'), zumGewicht));
     return box;
   }
@@ -470,13 +484,20 @@
     ['In Safari auf Teilen tippen', '„Zum Home-Bildschirm“ wählen', 'App ab dann nur noch über das neue Symbol öffnen'].forEach((t) => l.append(el('li', '', t)));
     oeffneBlatt('Auf den Home-Bildschirm', l, el('p', 'leise', 'Mach das vor deinem ersten Eintrag. Safari und die App auf dem Home-Bildschirm speichern getrennt.'), knopf('haupt', 'Verstanden', schliessen));
   }
+  // Fehlt das Bild für diesen Monat, führt eine Zeile auf Home direkt dorthin
+  function physikZeile() {
+    if (!abgleich?.laeuft() || abgleich.form()[0]?.monat.startsWith(monatVon(Date.now()))) return null;
+    const n = gruppe(tunZeile(voll(V.kamera), `Physik-Bild für ${monatName(monatVon(Date.now()), { month: 'long' })}`, () => { oeffne('gewicht'); document.querySelector('.formknopf')?.scrollIntoView({ block: 'center' }); }));
+    n.style.marginTop = '12px';
+    return n;
+  }
   function zeigeHome() {
     kopf('Home');
     const m = monatVon(Date.now()), karte = platte(ringe(), ringWerte(m)), mehr = zuletztGesteigert();
     karte.classList.add('ringkarte');
     let install = null;
     if (!DEMO && imBrowser()) { install = gruppe(tunZeile(zeichen(Z.teilen), 'App auf den Home-Bildschirm legen', installBlatt)); install.style.marginBottom = '12px'; }
-    zeigeSeite('home', datum(Date.now(), { weekday: 'long' }), datum(Date.now(), { day: 'numeric', month: 'long' }), install, karte, platte(wochenLeiste()),
+    zeigeSeite('home', datum(Date.now(), { weekday: 'long' }), datum(Date.now(), { day: 'numeric', month: 'long' }), install, karte, physikZeile(), platte(wochenLeiste()),
       mehr.length && abschnitt('Zuletzt gesteigert', null, liste(mehr.slice(0, 4))),
       DEMO && el('p', 'fussnote', 'Vorschau mit erfundenen Daten'));
   }
@@ -751,7 +772,7 @@
     const erstes = !stand.trainings.length;
     stand.trainings.push({ id: neueId(), tag: l.tag, name: l.name, start: l.start, ende: Date.now(), uebungen });
     stand.laufend = null; bearbeitet = null; stand.seite = 'home';
-    speichern();
+    speichern(true); abgleich?.jetzt();   // gleich ins Konto, damit es in Grow steht
     $('meldung').classList.remove('da');
     kopf('');
     document.body.classList.remove('gescrollt', 'mit-zubehoer');
@@ -779,6 +800,44 @@
     document.body.classList.add('fokus');
   }
 
+  /* Konto: dasselbe wie in Grow. Der Baustein konto.js ist in beiden Apps gleich. Beim An- und Abmelden werden die
+     Trainings auf dem Handy nie angefasst. Lädt der Baustein einmal nicht, startet die App trotzdem. */
+  const brauchtKonto = () => !DEMO && !!window.Konto && !Konto.wer();
+  function zeigeLogin(weiter) {
+    kopf('');
+    document.body.classList.add('fokus');
+    const rolle = el('div', 'rolle'), platz = el('div');
+    rolle.append(platz);
+    if (imBrowser()) {   // Safari und Home-Bildschirm-App haben getrennte Speicher, sonst meldet man sich zweimal an
+      const i = gruppe(tunZeile(zeichen(Z.teilen), 'Zuerst auf den Home-Bildschirm legen', installBlatt));
+      i.style.marginTop = '18px';
+      rolle.append(i);
+    }
+    buehne.replaceChildren(rolle);
+    Konto.formular(platz, weiter);
+  }
+  function teilenBlatt() {
+    const setze = (an) => async () => { try { await abgleich.setzeTeilen(an); schliessen(); if (stand.seite === 'plan') zeige(); melde(an ? 'Deine Freunde sehen es' : 'Nur du siehst es'); } catch { schliessen(); melde('Dafür brauchst du Internet', Z.achtung); } };
+    oeffneBlatt('Gym-Daten mit Freunden teilen?', el('p', 'leise', 'Deine Freunde sehen in Grow dann dein Gewicht, deine Physik-Bilder und deine Trainings. Ändern kannst du das jederzeit unter Plan.'),
+      knopf('haupt', 'Ja, teilen', setze(true)), knopf('neben', 'Nein, nur für mich', setze(false)));
+  }
+  function teilenZeile() {
+    const li = el('li'), z = knopf('reihe', null, teilenBlatt), b = el('b', '', 'Mit Freunden teilen');
+    b.append(el('small', '', 'Gewicht, Physik-Bilder und Trainings in Grow'));
+    z.append(b, el('span', 'wert-rechts', abgleich.teilen() ? 'An' : 'Aus'), zeichen(Z.vor, 'pfeil'));
+    li.append(z);
+    return li;
+  }
+  function kontoTeil() {
+    const ich = !DEMO && window.Konto?.wer();
+    if (!ich) return el('div');
+    const l = liste([[ich.name, null, null, ich.email]]), li = el('li');
+    li.append(tunZeile(zeichen(Z.raus), 'Abmelden', () => frage('Abmelden?', 'Deine Trainings bleiben auf diesem Handy.', 'Abmelden', async () => { await abgleich?.leeren(); await Konto.abmelden(); location.reload(); })));
+    if (abgleich?.laeuft()) l.append(teilenZeile());
+    l.append(li);
+    return abschnitt('Konto', null, l);
+  }
+
   /* Plan */
   const zeigTag = () => $('offener-tag')?.scrollIntoView({ block: 'nearest' });
   function zeigePlan() {
@@ -802,8 +861,8 @@
     });
     const datei = el('input'); datei.type = 'file'; datei.accept = '.json,application/json'; datei.hidden = true; datei.id = 'datei';
     datei.onchange = () => { if (datei.files[0]) einlesen(datei.files[0]); datei.value = ''; };
-    zeigeSeite('plan', 'Plan', null, ...tage,
-      abschnitt('Sicherung', null, gruppe(tunZeile(zeichen(Z.teilen), 'Exportieren', exportieren), tunZeile(zeichen(Z.laden), 'Einlesen', () => datei.click())), el('p', 'fussnote', 'Deine Daten liegen nur auf diesem Handy. Sichere sie ab und zu als Datei.'), datei));
+    zeigeSeite('plan', 'Plan', null, ...tage, kontoTeil(),
+      abschnitt('Sicherung', null, gruppe(tunZeile(zeichen(Z.teilen), 'Exportieren', exportieren), tunZeile(zeichen(Z.laden), 'Einlesen', () => datei.click())), el('p', 'fussnote', !abgleich?.laeuft() ? 'Deine Trainings liegen nur auf diesem Handy. Sichere sie ab und zu als Datei.' : abgleich.offen() ? 'Noch nicht alles ist in deinem Konto. Sobald du Internet hast, geht es von selbst weiter.' : 'Alles ist auch in deinem Konto gesichert.'), datei));
   }
   function verschiebe(l, i, r) { [l[i], l[i + r]] = [l[i + r], l[i]]; }
   // Die Wochentage stehen im Namen des Tages, zum Beispiel „Laufen (Dienstag, Donnerstag)“. Angetippt werden sie hier.
@@ -901,7 +960,7 @@
   async function einlesen(datei) {
     let neu;
     try { neu = pruefeStand(JSON.parse(await datei.text())); } catch { oeffneBlatt('Das ist keine Sicherung', el('p', 'leise', 'Die Datei passt nicht zu dieser App. Es wurde nichts geändert.'), knopf('haupt', 'Verstanden', schliessen)); return; }
-    frage('Sicherung einlesen?', `In der Datei: ${neu.trainings.length} Trainings. Auf dem Handy: ${stand.trainings.length}. Der Stand auf dem Handy wird ersetzt.`, 'Ersetzen', () => { stand = neu; bearbeitet = null; oeffne('home'); melde('Eingelesen'); });
+    frage('Sicherung einlesen?', `In der Datei: ${neu.trainings.length} Trainings. Auf dem Handy: ${stand.trainings.length}. Der Stand auf dem Handy wird ersetzt.${abgleich?.laeuft() ? ' Was in deinem Konto liegt, bleibt und kommt dazu.' : ''}`, 'Ersetzen', () => { stand = neu; bearbeitet = null; oeffne('home'); abgleich?.neuEingelesen(); melde('Eingelesen'); });
   }
 
   /* Graphen: eine Reihe, eine Farbe, eine Achse */
@@ -1074,7 +1133,7 @@
   }
   function trainingBlatt(t) {
     oeffneBlatt(t.name, el('p', 'leise', datum(t.ende, { weekday: 'long', day: 'numeric', month: 'long' })), liste(t.uebungen.map((u) => { const k = u.saetze.map((s) => satzText(s, u)).join('\n'); return [u.name, k]; })),
-      knopf('still rot', 'Training löschen', () => frage('Training löschen?', 'Die Einträge sind dann weg und dein Level sinkt um eins.', 'Löschen', () => { stand.trainings = stand.trainings.filter((x) => x !== t); speichern(); zeigeFortschritt(); })));
+      knopf('still rot', 'Training löschen', () => frage('Training löschen?', 'Die Einträge sind dann weg und dein Level sinkt um eins.', 'Löschen', () => { stand.trainings = stand.trainings.filter((x) => x !== t); if (t.id) abgleich?.weg('app_trainings', t.id); speichern(); zeigeFortschritt(); })));
     blatt.querySelectorAll('.wert-rechts').forEach((s) => { s.style.whiteSpace = 'pre-line'; });
   }
   function zielBlatt(m) {
@@ -1220,13 +1279,13 @@
     oeffneBlatt(eintrag ? datum(eintrag.t, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Gewicht heute', gruppe(feld_), fehler, knopf('haupt', 'Speichern', () => {
       const kg = Math.round(d.kg * 10) / 10, m = monatVon(ziel?.t ?? Date.now()), vorher = wiegeStand(m)?.geschafft;
       if (!(kg >= 30 && kg <= 250)) { fehler.textContent = 'Trag 30 bis 250 kg ein.'; return; }
-      if (ziel) ziel.kg = kg; else stand.wiegen.push({ t: Date.now(), kg });
+      if (ziel) ziel.kg = kg; else { const t = Date.now(), am = tagText(t); stand.wiegen.push({ t, kg, am }); abgleich?.zurueck('app_gewicht', am); }
       speichern(); schliessen(); zeige();
       const diff = davor ? Math.round((kg - davor.kg) * 10) / 10 : 0;
       if (!vorher && wiegeStand(m)?.geschafft) melde(`${zielName(wiegeStand(m).plus)} geschafft`);
       else if (diff * richtung(m) > 0) melde(mitZeichen(diff, 'kg'), diff > 0 ? Z.hoch : Z.tief);
       else melde('Eingetragen');
-    }), ziel && knopf('still rot', 'Eintrag löschen', () => { stand.wiegen.splice(stand.wiegen.indexOf(ziel), 1); speichern(); schliessen(); zeige(); }));
+    }), ziel && knopf('still rot', 'Eintrag löschen', () => { stand.wiegen.splice(stand.wiegen.indexOf(ziel), 1); abgleich?.weg('app_gewicht', ziel.am || tagText(ziel.t)); speichern(); schliessen(); zeige(); }));
   }
   function wiegeZielBlatt(m, ab, wert) {
     const alt = stand.wiegeZiele[m];
@@ -1262,6 +1321,34 @@
     if (stand.wiegeZiele[n1]) karte.append(geplantZeile(n1, `${zahl(stand.wiegeZiele[n1].plus)} kg ${stand.wiegeZiele[n1].ab ? 'abnehmen' : 'zunehmen'}`, () => wiegeZielBlatt(n1)));
     return karte;
   }
+  /* Formbild: eins im Monat. Zu sehen auch im Profil in Grow. */
+  function bildWahl(klasse, text) {
+    const l = el('label', klasse, text), i = el('input');
+    i.type = 'file'; i.accept = 'image/*'; i.className = 'dateifeld';
+    i.onchange = async () => {
+      const d = i.files[0];
+      if (!d) return;
+      l.classList.add('wartet');
+      try { await abgleich.formDazu(d); if (blatt.open) schliessen(); zeige(); melde('Gespeichert'); } catch { l.classList.remove('wartet'); i.value = ''; melde('Dieses Bild lässt sich nicht öffnen', Z.achtung); }
+    };
+    l.append(i);
+    return l;
+  }
+  const formMonat = (b) => monatName(b.monat.slice(0, 7));
+  function formBild(b, klasse) { const i = el('img', klasse); i.alt = `Physik ${formMonat(b)}`; abgleich.bildUrl(b.monat).then((u) => { if (u) i.src = u; }).catch(() => {}); return i; }
+  function formBlatt(b) {
+    oeffneBlatt(formMonat(b), formBild(b, 'formgross'), b.monat.startsWith(monatVon(Date.now())) && bildWahl('neben', 'Neues Bild nehmen'),
+      knopf('still rot', 'Bild löschen', () => frage('Bild löschen?', 'Es verschwindet auch aus deinem Konto und aus Grow.', 'Löschen', async () => { await abgleich.formWeg(b.monat); zeige(); })));
+  }
+  function formTeil() {
+    if (!abgleich?.laeuft()) return null;
+    const l = abgleich.form(), fehlt = !l[0]?.monat.startsWith(monatVon(Date.now())), raster = el('div', 'formbilder');
+    l.forEach((b) => { const k = knopf('formbild', null, () => formBlatt(b)); k.append(formBild(b), el('span', '', formMonat(b))); raster.append(k); });
+    return abschnitt('Physik', null, fehlt && platte(marke(voll(V.kamera), `Für ${monatName(monatVon(Date.now()), { month: 'long' })}`), el('p', 'leise', 'Einmal im Monat, am besten immer am selben Ort und im selben Licht. Dann siehst du den Unterschied.'), bildWahl('neben formknopf', 'Bild aufnehmen oder auswählen')), l.length && raster);
+  }
+  // Jede Woche ein Gewicht, jeden Monat ein Formbild. Fehlt eins, steht ein Punkt an „Gewicht“.
+  const faellig = () => !!abgleich?.laeuft() && (!(stand.wiegen.at(-1)?.t >= montag(Date.now())) || !abgleich.form()[0]?.monat.startsWith(monatVon(Date.now())));
+  function punkt() { const b = $('leiste').querySelector('[data-b="gewicht"]'), an = faellig(); b.classList.toggle('punkt', an); if (an) b.setAttribute('aria-label', 'Gewicht, etwas fehlt noch'); else b.removeAttribute('aria-label'); }
   let alleEintraege = false;
   function zeigeGewicht() {
     kopf('Gewicht');
@@ -1272,7 +1359,7 @@
       k.append(zahlText([[zahl(letzter.kg, 1), 'kg']], 'riesig'), w.length > 1 ? plusKg(diff, richtung(jetzt), ` seit ${datum(w[0].t)}`) : el('span', 'plus gleich', 'Dein Start'));
       teile.push(platte(marke(voll(V.waage), 'Körpergewicht'), k, w.length > 1 ? linie(w.map((p) => ({ t: p.t, v: p.kg })), kgText, 'Körpergewicht', (p) => kgText(p.v), g?.plus && g.start ? g.start.kg + g.plus : null) : el('p', 'ablesen', 'Ab dem zweiten Eintrag siehst du hier deine Kurve.')));
     } else teile.push(platte(marke(voll(V.waage), 'Körpergewicht'), el('p', 'leise', 'Trag dein Gewicht ein- bis zweimal pro Woche ein. Dann siehst du hier deine Kurve.')));
-    teile.push(gewichtKarte(jetzt));
+    teile.push(formTeil(), gewichtKarte(jetzt));
     const monate = [...new Set(w.map((p) => monatVon(p.t)))].reverse();
     if (monate.length > 1) teile.push(abschnitt('Monat für Monat', null, liste(monate.map((m) => { const g = wiegeStand(m); return [monatName(m), plusKg(g.diff, richtung(m)), null, g.plus ? `Ziel ${mitZeichen(g.plus, 'kg')}${g.geschafft ? ' geschafft' : ''}` : `Zuletzt ${kgText(g.jetzt.kg)}`]; }))));
     if (letzter) {
@@ -1295,7 +1382,7 @@
     $('leiste').style.setProperty('--i', Object.keys(SEITEN).indexOf(stand.seite));
     document.querySelectorAll('#leiste button').forEach((b) => { if (b.dataset.b === stand.seite) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
-  const zeige = () => { SEITEN[stand.seite][2](); zubehoer(); };
+  const zeige = () => { SEITEN[stand.seite][2](); zubehoer(); punkt(); };
   // richtung: 1 schiebt die neue Seite von rechts herein, -1 von links zurück.
   function oeffne(s, richtung = 0) {
     stand.seite = s; bearbeitet = null;
@@ -1328,7 +1415,34 @@
       karte('Beispielplan', INHALT.tage.map((t) => t.name).join(' und '), () => oeffne('home')),
       el('p', 'fussnote', 'Du kannst später alles ändern.'));
   }
-  if (roh || DEMO) oeffne(SEITEN[stand.seite] ? stand.seite : 'home'); else zeigeStart();
+  /* Start: sofort aus dem Handy. Nur ein leeres Handy wartet kurz, ob im Konto schon etwas liegt. */
+  const begonnen = () => { if (stand.plan || stand.trainings.length || stand.wiegen.length) return true; try { return !!localStorage.getItem(KEY); } catch { return false; } };
+  const start = () => { if (begonnen() || DEMO) oeffne(SEITEN[stand.seite] ? stand.seite : 'home'); else zeigeStart(); };
+  let gefragt = false;
+  function nachAbgleich(anders) {
+    const frei = !blatt.open && !document.body.classList.contains('fokus');
+    if (anders && ort === 'start' && begonnen()) oeffne('home'); else if (frei && (anders || stand.seite === 'plan')) zeige();
+    if (frei && !gefragt && stand.seite === 'home' && abgleich.zustand() === 'gut' && abgleich.teilen() === null) { gefragt = true; teilenBlatt(); }
+  }
+  async function los() {
+    const ich = !DEMO && window.Konto?.wer();
+    if (ich && keyFuer(ich.id) !== KEY) { location.reload(); return; }   // jemand anderes hat sich angemeldet: eigener Stand
+    if (ich) try { if (!localStorage.getItem(BESITZER)) localStorage.setItem(BESITZER, ich.id); } catch { /* gesperrt */ }
+    if (!ich || !abgleich) { start(); return; }
+    const erster = abgleich.starte({ stand: () => stand, begonnen, sichern: () => { if (begonnen()) speichern(true); }, pruefe: pruefeStand, kurzName,
+      wochenplan: () => plan().map((t) => ({ name: kurzName(t.name), tage: tageIn(t.name).map((x) => WOCHENTAGE.indexOf(x.toLowerCase())) })).filter((t) => t.tage.length) }, nachAbgleich).catch((f) => console.warn('Gym: Abgleich', f));
+    if (!begonnen()) {
+      kopf('');
+      document.body.classList.add('fokus');
+      zeigeSeite('laden', 'Einen Moment', null, el('p', 'leise', 'Deine Trainings werden aus deinem Konto geholt.'));
+      await Promise.race([erster, new Promise((gut) => setTimeout(gut, 8000))]);
+    }
+    start();
+    erster.then(() => nachAbgleich(false));
+  }
+  if (brauchtKonto()) zeigeLogin(los); else los();
+  // Woanders ab- oder angemeldet. Ein laufendes Training wird dafür nie unterbrochen.
+  if (!DEMO) window.Konto?.beiWechsel(() => { if (!stand.laufend) location.reload(); });
   // App lag im Hintergrund und inzwischen ist ein neuer Tag: Anzeige auffrischen.
   let gezeigt = new Date().toDateString();
   document.addEventListener('visibilitychange', () => {

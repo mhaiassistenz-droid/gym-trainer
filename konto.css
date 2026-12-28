@@ -1,0 +1,13 @@
+/* Gehört zu konto.js, in beiden Apps gleich. Nutzt die Farben und Klassen aus style.css. */
+.konto { display: grid; gap: 14px; }
+.konto .gross { margin: 0 0 4px; gap: 4px; }
+.konto .feld > span { min-width: 74px; }
+.konto .feld input { text-align: left; text-align-last: left; }
+.konto .feld input::placeholder { color: rgb(60 60 67 / 0.6); font-weight: 400; }
+.konto .feld input[name="code"] { text-transform: uppercase; }
+.konto .feld input[name="code"]::placeholder { text-transform: none; }
+.konto .zeigen { flex: none; min-height: 44px; padding: 0 0 0 8px; color: var(--akzent-text); font-size: 0.9375rem; font-weight: 500; }
+.konto-meldung { padding: 0 18px; font-size: 0.9375rem; font-weight: 500; color: var(--rot); text-wrap: pretty; }
+.konto-meldung:empty { display: none; }
+.konto .haupt:disabled { opacity: 0.6; }
+.konto-unten { display: grid; justify-items: center; }
