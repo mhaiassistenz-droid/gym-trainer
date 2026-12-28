@@ -1,7 +1,8 @@
 'use strict';
 /* Konto für Grow (Abendreport) und Gym-App. Diese Datei ist in beiden Apps gleich.
    Konto.wer()                 { id, name, email } oder null, sofort und auch ohne Netz
-   Konto.formular(ort, fertig) zeigt Anmelden / Konto anlegen in ort und ruft danach fertig()
+   Konto.formular(ort, fertig) zeigt Anmelden / Konto anlegen in ort und ruft danach fertig(neu), neu = true: gerade angelegt
+   Einladungslink              …/#einladung=… öffnet „Konto anlegen“. Ohne so einen Link kann man kein Konto anlegen
    Konto.abmelden()            meldet nur dieses Gerät ab
    Konto.beiWechsel(f)         f() läuft, wenn man woanders an- oder abgemeldet wurde
    Konto.umbenannt(name)       neuer Name, damit er auch ohne Netz stimmt
@@ -12,7 +13,8 @@ window.Konto = (() => {
   const db = window.supabase.createClient(url, schluessel, { auth: { detectSessionInUrl: false } });
   const TEXT = {
     falsch: 'E-Mail oder Passwort stimmt nicht.',
-    code: 'Der Einladungscode stimmt nicht. Schau, ob ein Zeichen fehlt.',
+    link: 'Dafür brauchst du den Einladungslink. Lass ihn dir von jemandem schicken, der schon dabei ist.',
+    code: 'Dieser Einladungslink gilt nicht mehr. Lass dir einen neuen schicken.',
     voll: 'Alle Plätze sind belegt. Sag Matthias Bescheid.',
     name: 'Trag deinen Vornamen ein.',
     email: 'Die E-Mail-Adresse stimmt so nicht.',
@@ -35,6 +37,23 @@ window.Konto = (() => {
     try { if (p) localStorage.setItem(MERKE, JSON.stringify(p)); else localStorage.removeItem(MERKE); } catch { /* voll oder privat */ }
   };
   const wechsel = (p) => { if ((p?.id || null) === (person?.id || null)) return; merke(p); hoerer.forEach((f) => f()); };
+
+  /* Der Schlüssel steht hinter #, geht also mit dem Seitenaufruf an keinen Server. Er kommt gleich aus der Adresse heraus
+     und bleibt gemerkt, bis das Konto da ist: So übersteht er Neuladen und den Wechsel zwischen Grow und Gym. */
+  const LINK = 'konto-einladung';
+  let einladung = null;
+  try { einladung = localStorage.getItem(LINK); } catch { /* gesperrt */ }
+  const merkeLink = (c) => { einladung = c; try { if (c) localStorage.setItem(LINK, c); else localStorage.removeItem(LINK); } catch { /* voll oder privat */ } };
+  const liesLink = () => {
+    const c = location.hash.match(/^#einladung=([0-9A-Za-z-]{8,40})/)?.[1];
+    if (!c) return false;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (person) return false;   // schon angemeldet: einfach die App zeigen
+    merkeLink(c);
+    return true;
+  };
+  liesLink();
+  addEventListener('hashchange', () => { if (liesLink()) location.reload(); });
 
   const art = (f) => {
     if (f?.code === 'invalid_credentials') return 'falsch';
@@ -99,44 +118,42 @@ window.Konto = (() => {
     return { l, i };
   }
 
-  function formular(ort, fertig, neu = false, email = '', hinweis = '') {
+  function formular(ort, fertig, neu = !!einladung, email = '', hinweis = '') {
     const f = el('form', 'konto'), kopf = el('header', 'gross'), gruppe = el('div', 'gruppe');
     f.noValidate = true;
-    kopf.append(el('h2', '', neu ? 'Konto anlegen' : 'Anmelden'), el('p', 'leise', neu ? 'Den Code bekommst du von Matthias.' : 'Ein Konto für Grow und Gym.'));
-    const code = neu && feld('Code', 'code', { type: 'text', placeholder: 'Einladungscode', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', maxlength: 40 });
+    kopf.append(el('h2', '', neu ? 'Konto anlegen' : 'Anmelden'), el('p', 'leise', neu ? 'Du bist eingeladen. Ein Konto für Grow und Gym.' : 'Ein Konto für Grow und Gym.'));
     const name = neu && feld('Vorname', 'name', { type: 'text', autocomplete: 'given-name', autocapitalize: 'words', maxlength: 40 });
     const mail = feld('E-Mail', 'email', { type: 'email', inputmode: 'email', autocomplete: 'username', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', maxlength: 160 });
     const pass = feld('Passwort', 'password', { type: 'password', autocomplete: neu ? 'new-password' : 'current-password', autocapitalize: 'none', enterkeyhint: 'go', ...(neu && { placeholder: '8+ Zeichen' }) });
     mail.i.value = email;
-    const felder = [code, name, mail, pass].filter(Boolean);
+    const felder = [name, mail, pass].filter(Boolean);
     gruppe.append(...felder.map((x) => x.l));
     const meldung = el('p', 'konto-meldung', hinweis), los = el('button', 'haupt', neu ? 'Konto anlegen' : 'Anmelden'), unten = el('div', 'konto-unten');
     meldung.setAttribute('role', 'alert');
     los.type = 'submit';
     const zeige = (art, x) => { meldung.textContent = TEXT[art]; x?.i.focus(); };
     if (neu) unten.append(link('Ich habe schon ein Konto', () => formular(ort, fertig, false, mail.i.value.trim())));
-    else unten.append(link('Konto anlegen', () => formular(ort, fertig, true, mail.i.value.trim())), link('Passwort vergessen?', () => { meldung.textContent = 'Sag Matthias Bescheid, dann bekommst du ein neues.'; }));
+    else unten.append(link('Konto anlegen', () => { if (einladung) formular(ort, fertig, true, mail.i.value.trim()); else zeige('link'); }), link('Passwort vergessen?', () => { meldung.textContent = 'Sag Matthias Bescheid, dann bekommst du ein neues.'; }));
     f.append(kopf, gruppe, meldung, los, unten);
     f.onsubmit = async (e) => {
       e.preventDefault();
       if (los.disabled) return;
       meldung.textContent = '';
       const m = mail.i.value.trim(), p = pass.i.value;
-      if (neu && !code.i.value.trim()) return zeige('code', code);
       if (neu && !name.i.value.trim()) return zeige('name', name);
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return zeige('email', mail);
       if (neu ? p.length < 8 : !p) return zeige(neu ? 'passwort' : 'falsch', pass);
       los.disabled = beschaeftigt = true;
       los.textContent = 'Einen Moment …';
       let fehler;
-      try { fehler = neu ? await anlegen({ code: code.i.value, name: name.i.value.trim(), email: m, passwort: p }) : await anmelden(m, p); } catch (x) { fehler = art(x); }
+      try { fehler = neu ? await anlegen({ code: einladung, name: name.i.value.trim(), email: m, passwort: p }) : await anmelden(m, p); } catch (x) { fehler = art(x); }
       beschaeftigt = false;
       // Erst weg mit dem Formular, dann weiter: daran erkennt das iPhone, dass es das Passwort sichern soll.
-      if (!fehler) { ort.replaceChildren(); fertig(); return; }
-      if (fehler === 'angelegt' || (neu && fehler === 'vergeben')) { formular(ort, fertig, false, m, TEXT[fehler]); return; }
+      if (!fehler) { merkeLink(null); ort.replaceChildren(); fertig(neu); return; }
+      if (neu && ['angelegt', 'vergeben', 'code'].includes(fehler)) { if (fehler !== 'vergeben') merkeLink(null); formular(ort, fertig, false, m, TEXT[fehler]); return; }
       los.disabled = false;
       los.textContent = neu ? 'Konto anlegen' : 'Anmelden';
-      zeige(fehler, { code, name, email: mail, passwort: pass, falsch: pass }[fehler]);
+      zeige(fehler, { name, email: mail, passwort: pass, falsch: pass }[fehler]);
     };
     ort.replaceChildren(f);
     // Tastatur offen: unten Platz lassen, damit der Knopf erreichbar bleibt.

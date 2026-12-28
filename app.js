@@ -152,16 +152,10 @@
   const naechsterTag = () => alsNaechstes().tag;
   const mitWann = () => { const { tag, wann } = alsNaechstes(); return tag.name + (wann && `, ${wann}`); };
 
-  /* Leistung als eine Zahl, mehr ist immer besser.
-     Kraft: geschätztes Maximalgewicht für eine Wiederholung (Epley). So sind 60 kg × 8 und 65 kg × 5 vergleichbar.
-     Bei Körperübungen zählt der Körper mit. Sprints: Tempo. Strecke: wie weit. */
+  // Gerechnet wird in kraft.js, gleich wie in Grow
   const gewicht = () => stand.wiegen.at(-1)?.kg ?? stand.koerpergewicht ?? INHALT.koerpergewicht;
-  function leistung(s, u) {
-    if (!istKraft(u)) return u.art === 'zeit' ? (s.zeit > 0 ? 100 / s.zeit : 0) : u.art === 'strecke' ? s.weg || 0 : 1;
-    const kg = s.kg + (u.koerper ? gewicht() : 0);
-    return s.wdh < 1 ? 0 : s.wdh === 1 ? kg : kg * (1 + s.wdh / 30);
-  }
-  const besterSatz = (saetze, u) => saetze.reduce((a, b) => (leistung(b, u) > leistung(a, u) ? b : a));
+  const leistung = (s, u) => Kraft.leistung(s, u, gewicht());
+  const besterSatz = (saetze, u) => Kraft.besterSatz(saetze, u, gewicht());
   const rund = (v) => Math.round(v * 100) / 100;
   const uhr = (sek) => { const s = Math.round(sek); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const zeitText = (s) => (s < 60 ? `${zahl(s)} s` : `${uhr(s)} min`);
@@ -232,32 +226,11 @@
   }
   const mitKraft = () => [...alleUebungen().values()].some(istKraft);
   const zielbar = () => [...alleUebungen().values()].some((u) => artVon(u) !== 'haken');
-  // Gesamtstärke in % seit dem Start, nur Kraftübungen. Jede Übung zählt gleich, neue Übungen verfälschen nichts:
-  // verglichen wird immer nur mit dem letzten Mal derselben Übung.
-  function gesamtstaerke() {
-    const zuletzt = new Map();
-    let log = 0;
-    return stand.trainings.flatMap((t) => {
-      const uebungen = t.uebungen.filter(istKraft);
-      if (!uebungen.length) return [];
-      let plus = 0;
-      uebungen.forEach((u) => {
-        const v = leistung(besterSatz(u.saetze, u), u);
-        if (!v) return;
-        if (zuletzt.has(u.id)) plus += Math.log(v / zuletzt.get(u.id));
-        zuletzt.set(u.id, v);
-      });
-      if (zuletzt.size) log += plus / zuletzt.size;
-      return [{ t: t.ende, v: (Math.exp(log) - 1) * 100 }];
-    });
-  }
+  // Gesamtstärke in % seit dem Start, nur Kraftübungen
+  const gesamtstaerke = () => Kraft.gesamtstaerke(stand.trainings, gewicht());
   const bis = (liste, t) => liste.filter((p) => p.t < t);
   const imMonat = (m) => stand.trainings.filter((t) => monatVon(t.ende) === m);
-  function monatsPlus(m) {
-    const g = gesamtstaerke();
-    const ende = bis(g, monatStart(monatPlus(m, 1))).at(-1), vorher = bis(g, monatStart(m)).at(-1);
-    return ende ? ((1 + ende.v / 100) / (1 + (vorher?.v || 0) / 100) - 1) * 100 : 0;
-  }
+  const monatsPlus = (m) => Kraft.zuwachs(gesamtstaerke(), monatStart(m), monatStart(monatPlus(m, 1)))?.v ?? 0;
   // Übungen im Vergleich: Bestes in diesem Monat gegen das Beste davor (im ersten Monat: gegen das erste Mal).
   function monatsVergleich(m) {
     const a = monatStart(m), e = monatStart(monatPlus(m, 1));
@@ -922,7 +895,7 @@
       name.i.setAttribute('list', 'bekannte'); name.l.append(dl);
     }
     const rum = (r) => { const b = knopf('neben', r < 0 ? 'Nach oben' : 'Nach unten', () => { const l = stand.laufend; planAendern(); const ue = tagMit(tagId).uebungen; const hier = l?.tag === tagId ? ue[l.pos] : null; verschiebe(ue, i, r); if (hier) l.pos = ue.indexOf(hier); speichern(); zeigePlan(); schliessen(); }); b.disabled = !liste_[i + r]; return b; };
-    oeffneBlatt(u ? `${kraftArt ? 'Übung' : 'Eintrag'} ändern` : kraftArt ? 'Neue Übung' : neu.titel || 'Etwas anderes', gruppe(name.l, was && was.l, mass && mass.l), u && kraftArt && el('p', 'leise', 'Willst du eine andere Übung machen? Dann lösche diese und lege eine neue an, sonst vermischt sich der Verlauf.'),
+    oeffneBlatt(u ? `${kraftArt ? 'Übung' : 'Eintrag'} ändern` : kraftArt ? 'Neue Übung' : neu.titel || 'Etwas anderes', gruppe(name.l, was && was.l, mass && mass.l), u && (kraftArt || art === 'zeit') && el('p', 'leise', 'Willst du eine andere Übung machen? Dann lösche diese und lege eine neue an, sonst vermischt sich der Verlauf.'),
       kraftArt ? gruppe(s.l, von.l, bisF.l) : art === 'zeit' && gruppe(s.l), kraftArt && gruppe(schritt.l, haken), art === 'zeit' && !u && el('p', 'leise', 'Schreib die Strecke in den Namen, zum Beispiel „Sprint 40 m“. So werden nur gleiche Strecken verglichen.'), fehler, knopf('haupt', 'Speichern', () => {
         const n = name.i.value.trim(), w = kraftArt ? { saetze: s.zahl(), von: von.zahl(), bis: bisF.zahl(), schritt: schritt.zahl(), koerper: k.checked }
           : { ...planWerte(u || { ...neu, ...(mass && { einheit: mass.s.value, schritt: mass.s.value === 'm' ? 50 : 0.5 }) }), saetze: art === 'zeit' ? s.zahl() : 1, koerper: false };
@@ -966,7 +939,7 @@
   /* Graphen: eine Reihe, eine Farbe, eine Achse */
   const svg = (tag, attr, text) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const a in attr) n.setAttribute(a, attr[a]); if (text != null) n.textContent = text; return n; };
   function schritte(min, max) {
-    const roh_ = Math.max((max - min) / 3, 0.1), p = 10 ** Math.floor(Math.log10(roh_)), s = [1, 2, 2.5, 5, 10].map((x) => x * p).find((x) => x >= roh_);
+    const roh_ = Math.max((max - min) / 3, 0.1), p = 10 ** Math.floor(Math.log10(roh_)), s = (p < 1 ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map((x) => x * p).find((x) => x >= roh_);
     const l = []; for (let k = Math.floor(min / s + 1e-9); ; k++) { l.push(Math.round(k * s * 1000) / 1000); if (k * s >= max - 1e-9) break; }
     if (l.length < 2) l.push(l[0] + s);
     return l;

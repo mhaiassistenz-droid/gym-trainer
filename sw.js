@@ -2,7 +2,7 @@
 // Beim Öffnen wird im Hintergrund nach Neuem geschaut. Neues wird nur komplett übernommen,
 // damit nie alte und neue Dateien gemischt laufen. Dann lädt sich die Seite einmal neu.
 const CACHE = 'gym-trainer';
-const DATEIEN = ['./', 'index.html', 'style.css', 'konto.css', 'inhalt.js', 'zugang.js', 'konto.js', 'abgleich.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+const DATEIEN = ['./', 'index.html', 'style.css', 'konto.css', 'inhalt.js', 'zugang.js', 'konto.js', 'abgleich.js', 'kraft.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 const FEST = ['supabase-2.121.0.js'];   // groß und mit Version im Namen: nur laden, wenn sie noch fehlt
 const hole = async (d) => {
   const r = await fetch(`${d}?${Date.now()}`, { cache: 'no-store' }); // Zeitstempel, damit kein Zwischenspeicher antwortet
