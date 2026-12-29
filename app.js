@@ -29,7 +29,7 @@
   const zeichen = (pfad, klasse = '') => { const h = el('div'); h.innerHTML = `<svg class="zeichen ${klasse}" viewBox="0 0 24 24" aria-hidden="true">${pfad}</svg>`; return h.firstChild; };
   const Z = {
     hoch: '<path d="M12 20V5M5.500 11 12 4.500 18.500 11"/>', tief: '<path d="M12 4V19M5.500 13 12 19.500 18.500 13"/>', zurueck: '<path d="m15 5-7 7 7 7"/>', vor: '<path d="m9 5 7 7-7 7"/>', runter: '<path d="m5 9 7 7 7-7"/>',
-    achtung: '<path d="M12 4.500V13.500M12 18.700V19"/>', minus: '<path d="M5 12h14"/>', plus: '<path d="M12 5v14M5 12h14"/>', haken: '<path d="m5 13 4.500 4.500L19 7"/>', zu: '<path d="M6 6l12 12M18 6 6 18"/>',
+    achtung: '<path d="M12 4.500V13.500M12 18.700V19"/>', minus: '<path d="M5 12h14"/>', plus: '<path d="M12 5v14M5 12h14"/>', haken: '<path d="m5 13 4.500 4.500L19 7"/>', zu: '<path d="M6 6l12 12M18 6 6 18"/>', stift: '<path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/>',
     teilen: '<path d="M12 15V3.500M8 7l4-4 4 4M8 10.500H6.500a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6.500a2 2 0 0 0-2-2H16"/>', laden: '<path d="M12 3v11.500M8 11l4 4 4-4M8 8H6.500a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2H16"/>',
     raus: '<path d="M14 4.500H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M11 12h9.500M17 8.500 20.500 12 17 15.500"/>',
     ziel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r="0.500"/>',
@@ -505,7 +505,7 @@
     oeffne('training');
   }
   const heute = (id) => stand.laufend.saetze[id] || [];
-  const soll = (u) => Math.max(u.saetze + (stand.laufend.extra?.[u.id] || 0), heute(u.id).length);
+  const soll = (u) => Math.max(1, u.saetze + (stand.laufend.extra?.[u.id] || 0), heute(u.id).length);   // extra kann negativ sein: heute gelöschte Sätze
   const fertigMit = (u) => heute(u.id).length >= soll(u);
   const letztesMal = (id) => verlauf(id).at(-1);
 
@@ -564,7 +564,8 @@
       if (h[i]) k.append(zeichen(Z.haken)); else k.textContent = viele ? i + 1 : '';
       if (alt?.saetze[i]) b.append(el('small', '', `Letztes Mal ${satzText(alt.saetze[i], u)}`));
       c.append(k, b, el('span', 'wert-rechts', h[i] ? satzText(h[i], u) : i === dran ? 'Jetzt' : 'Offen'));
-      if (h[i]) c.setAttribute('aria-label', `${satzName(i)} ändern: ${satzText(h[i], u)}`);
+      if (h[i]) { c.append(zeichen(Z.stift)); c.setAttribute('aria-label', `${satzName(i)} ändern: ${satzText(h[i], u)}`); }
+      else if (n > 1) { const x = knopf('satzweg', null, () => satzWeg(u, i)); x.append(zeichen(Z.zu)); x.setAttribute('aria-label', `${satzName(i)} löschen`); c.append(x); }
       reihe.append(c);
     }
     karte.append(oben, art === 'haken' ? '' : reihe);
@@ -601,7 +602,7 @@
       e.append(gruppe(...Object.values(felder)), knopf('haupt', `${viele ? `${satzName(dran)} ` : ''}${bearbeitet === null ? 'eintragen' : 'ändern'}`.replace(/^./, (x) => x.toUpperCase()), () => eintragen(u, d, felder)));
       if (bearbeitet !== null) {
         const nb = el('div', 'nebenbei');
-        nb.append(knopf('still rot', viele ? `${ART[art].satz} löschen` : 'Löschen', () => { h.splice(bearbeitet, 1); if (!h.length) delete l.saetze[u.id]; fertigGeaendert(); }), knopf('still', 'Abbrechen', fertigGeaendert));
+        nb.append(knopf('still rot', viele ? `${ART[art].satz} löschen` : 'Löschen', () => satzWeg(u, bearbeitet)), knopf('still', 'Abbrechen', fertigGeaendert));
         e.append(nb);
       }
     }
@@ -623,6 +624,24 @@
     speichern();
   }
   function fertigGeaendert() { bearbeitet = null; stand.laufend.entwurf = null; zeigeKarte(); }
+  // Ein gelöschter Satz ist für heute ganz weg, auch ein geplanter oder versehentlich hinzugefügter. Der Plan bleibt, wie er ist.
+  function satzWeg(u, i) {
+    const l = stand.laufend, h = heute(u.id), n = soll(u);
+    if (h[i]) h.splice(i, 1);
+    if (!h.length) delete l.saetze[u.id];
+    (l.extra ||= {})[u.id] = n - 1 - u.saetze;
+    ruck(220); fertigGeaendert(); melde(hatSaetze(u) ? `${ART[artVon(u)].satz} gelöscht` : 'Gelöscht');
+  }
+  /* Auf dem iPhone rutscht die Ansicht, wenn die Tastatur auf- oder zugeht. Wer dann schnell weitertippt, träfe an derselben
+     Stelle auf einmal die Zeile darüber (Gewicht statt Wiederholungen) oder „eintragen“. Darum: Plus und Minus lassen die
+     Tastatur offen, und was während des Rutschens beginnt, zählt nicht. */
+  let ruheAb = 0, gilt = true, halteUhr = null;
+  const ruck = (ms = 350) => { ruheAb = Math.max(ruheAb, performance.now() + ms); }, halt = () => { clearTimeout(halteUhr); halteUhr = null; };
+  for (const n of ['focusin', 'focusout']) document.addEventListener(n, (e) => { if (e.target.matches?.('input, select')) { ruck(); if (n === 'focusout') setTimeout(() => { if (!document.activeElement?.matches('input, select')) scrollTo(0, 0); }, 60); } });
+  window.visualViewport?.addEventListener('resize', () => ruck());
+  document.addEventListener('pointerdown', () => { gilt = performance.now() > ruheAb; }, true);
+  document.addEventListener('click', (e) => { if (e.detail && !gilt && e.target.closest('.eingabe, .satzweg, .wert')) { e.preventDefault(); e.stopPropagation(); } }, true);
+  for (const n of ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur']) addEventListener(n, halt, true);
   function steller(einheit, d, was, schritt, alt, besser = FELD[was].besser) {
     const { name: feldName, max, komma } = FELD[was];
     const s = el('div', 'wert'), l = el('label'), i = el('input'), diff = el('span', 'diff'), mitte = el('div'), k = [];
@@ -642,18 +661,19 @@
     i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); };
     // Tippen: ein Schritt. Gedrückt halten: läuft weiter.
     for (const [r, name, bild] of [[-1, 'weniger', Z.minus], [1, 'mehr', Z.plus]]) {
-      let uhr, gelaufen;
+      let gelaufen;
       const dreh = () => {
         setze(d[was] + r * schritt); zeige_();
         i.animate([{ transform: `translateY(${r * 14}px)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
       };
-      const halt = () => { clearTimeout(uhr); uhr = null; };
       const b = knopf('', null, () => { if (!gelaufen) dreh(); gelaufen = false; });
-      const weiter = () => { if (!b.isConnected) return; gelaufen = true; dreh(); uhr = setTimeout(weiter, 90); };
+      const weiter = () => { if (!b.isConnected) return; gelaufen = true; dreh(); halteUhr = setTimeout(weiter, 90); };
       b.append(zeichen(bild));
       b.setAttribute('aria-label', `${einheit} ${name}`);
-      b.addEventListener('pointerdown', () => { halt(); gelaufen = false; uhr = setTimeout(weiter, 450); });
-      ['pointerup', 'pointercancel', 'pointerleave', 'contextmenu'].forEach((n) => b.addEventListener(n, (e) => { if (n === 'contextmenu') e.preventDefault(); else halt(); }));
+      b.addEventListener('pointerdown', () => { halt(); gelaufen = false; if (gilt) halteUhr = setTimeout(weiter, 450); });
+      b.addEventListener('mousedown', (e) => e.preventDefault());   // das Zahlenfeld bleibt aktiv, sonst geht die Tastatur zu
+      b.addEventListener('pointerleave', halt);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
       k.push(b);
     }
     zeige_();
@@ -684,12 +704,15 @@
     if (frueher.length && v > max + 1e-9) melde('Neuer Bestwert', Z.hoch);
     else if (alt && gesteigert(alt, satz, u)) melde('Mehr als letztes Mal', Z.hoch);
     else melde(neu ? 'Eingetragen' : 'Geändert');
+    ruck();   // ein Doppeltipp soll nicht gleich den nächsten Satz eintragen
     fertigGeaendert();
     ticke();
   }
   function geh(r) {
     const l = stand.laufend, ziel = l.pos + r;
     if (!r || ziel < 0 || ziel >= tagMit(l.tag).uebungen.length) return false;
+    const u = tagMit(l.tag).uebungen[l.pos], d = l.entwurf, h = heute(u.id);
+    if (bearbeitet !== null && h[bearbeitet] && d?.id === u.id && d.i === bearbeitet && ART[artVon(u)].felder.every((f) => d[f] > 0 || (f === 'kg' && u.koerper))) ART[artVon(u)].felder.forEach((f) => { h[bearbeitet][f] = d[f]; });
     l.pos = ziel; bearbeitet = null; l.entwurf = null;
     zeigeKarte(Math.sign(r));
     return true;
@@ -697,7 +720,7 @@
   function wischen(karte) {
     let x0 = null, y0, dx = 0, t0, zieht;
     const federn = () => { const von = karte.style.transform || 'none'; karte.style.transform = ''; karte.animate([{ transform: von }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }); };
-    karte.addEventListener('pointerdown', (e) => { if (!e.isPrimary || e.button) return; x0 = e.clientX; y0 = e.clientY; dx = 0; t0 = e.timeStamp; zieht = false; });
+    karte.addEventListener('pointerdown', (e) => { if (!e.isPrimary || e.button || e.target.closest('.wert button, input')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; t0 = e.timeStamp; zieht = false; });
     karte.addEventListener('pointermove', (e) => {
       if (x0 === null || !e.isPrimary) return;
       dx = e.clientX - x0;
