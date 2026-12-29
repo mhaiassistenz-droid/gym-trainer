@@ -1106,9 +1106,28 @@
     return zeile(erst ? 'Neu' : u.art === 'zeit' ? plusText(basis.satz, jetzt.satz, u) : prozent(mehr), satzText(jetzt.satz, u));
   }
   function trainingBlatt(t) {
-    oeffneBlatt(t.name, el('p', 'leise', datum(t.ende, { weekday: 'long', day: 'numeric', month: 'long' })), liste(t.uebungen.map((u) => { const k = u.saetze.map((s) => satzText(s, u)).join('\n'); return [u.name, k]; })),
+    oeffneBlatt(t.name, el('p', 'leise', datum(t.ende, { weekday: 'long', day: 'numeric', month: 'long' })), liste(t.uebungen.map((u, i) => [u.name, u.saetze.map((s) => satzText(s, u)).join('\n'), () => saetzeBlatt(t, i)])), el('p', 'fussnote', 'Vertippt? Tippe auf die Übung.'),
       knopf('still rot', 'Training löschen', () => frage('Training löschen?', 'Die Einträge sind dann weg und dein Level sinkt um eins.', 'Löschen', () => { stand.trainings = stand.trainings.filter((x) => x !== t); if (t.id) abgleich?.weg('app_trainings', t.id); speichern(); zeigeFortschritt(); })));
     blatt.querySelectorAll('.wert-rechts').forEach((s) => { s.style.whiteSpace = 'pre-line'; });
+  }
+  // Übung in einem fertigen Training ändern. Der Abgleich kann die Listen darin austauschen, darum immer über t.uebungen[i] gehen.
+  const geaendert = (t, text) => { speichern(); zeige(); trainingBlatt(t); melde(text); };
+  function saetzeBlatt(t, i) {
+    const u = t.uebungen[i], viele = hatSaetze(u), satzName = (j) => `${ART[artVon(u)].satz} ${j + 1}`;
+    if (!viele && artVon(u) !== 'haken') { satzBlatt(t, i, 0); return; }
+    oeffneBlatt(u.name, el('p', 'leise', `${t.name}, ${datum(t.ende)}`), viele && liste(u.saetze.map((s, j) => [satzName(j), satzText(s, u), () => satzBlatt(t, i, j)])),
+      viele && knopf('still', `Noch ein ${ART[artVon(u)].satz}`, () => satzBlatt(t, i, u.saetze.length)), uebungWeg(t, i), knopf('still', 'Zurück zum Training', () => trainingBlatt(t)));
+  }
+  const uebungWeg = (t, i) => t.uebungen.length > 1 && knopf('still rot', 'Übung löschen', () => frage(`${t.uebungen[i].name} löschen?`, 'Sie verschwindet nur aus diesem Training.', 'Löschen', () => { t.uebungen.splice(i, 1); geaendert(t, 'Gelöscht'); }));
+  function satzBlatt(t, i, j) {
+    const u = t.uebungen[i], art = artVon(u), alt = u.saetze[j], vorlage = alt || u.saetze.at(-1), viele = hatSaetze(u), fehler = el('p', 'fehler');
+    const teile = { kg: [u.koerper ? 'kg extra' : 'kg', u.schritt || 1], wdh: ['Wdh.', 1], zeit: ['s', 0.1], weg: [einheit(u), u.schritt || 1], min: ['min', 1] }, d = Object.fromEntries(ART[art].felder.map((f) => [f, vorlage?.[f] ?? 0]));
+    oeffneBlatt(viele ? `${u.name}, ${ART[art].satz} ${j + 1}` : u.name, el('p', 'leise', `${t.name}, ${datum(t.ende)}`), gruppe(...ART[art].felder.map((f) => steller(teile[f][0], d, f, teile[f][1]))), fehler, knopf('haupt', 'Speichern', () => {
+      const fehlt = ART[art].felder.find((f) => !(d[f] > 0) && !(f === 'kg' && u.koerper));
+      if (fehlt) { fehler.textContent = FELD[fehlt].fehlt; return; }
+      t.uebungen[i].saetze[j] = { ...alt, ...(art === 'kraft' ? {} : { kg: 0, wdh: 1 }), ...d };
+      geaendert(t, alt ? 'Geändert' : 'Eingetragen');
+    }), viele && alt && u.saetze.length > 1 ? knopf('still rot', `${ART[art].satz} löschen`, () => { t.uebungen[i].saetze.splice(j, 1); geaendert(t, 'Gelöscht'); }) : !viele && uebungWeg(t, i));
   }
   function zielBlatt(m) {
     const alt = stand.ziele[m], alle = alleUebungen();
