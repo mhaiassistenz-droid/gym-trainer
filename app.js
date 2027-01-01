@@ -12,9 +12,17 @@
     <nav class="leiste glas" id="leiste" aria-label="Bereiche"></nav>
     <div id="meldung" role="status" aria-live="polite"></div>
     <dialog id="blatt"></dialog>`;
-  // Neue Version im Hintergrund geladen: einmal neu laden. Eingaben sind da schon gespeichert.
+  // Neue Version im Hintergrund geladen: einmal neu laden, siehe neueFassung(). Eingaben sind da schon gespeichert.
+  let liegtBereit = false;
   const DEMO = new URLSearchParams(location.search).has('demo');   // Vorschau mit erfundenen Daten, siehe demo.js
-  if (!DEMO) navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'neu' && !document.querySelector('dialog[open], form.konto')) location.reload(); });
+  if (!DEMO) navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'neu') { liegtBereit = true; neueFassung(); } });
+  // Nie mitten im Training, beim Tippen oder in einem Blatt. Dann holt es der nächste Seitenwechsel oder die nächste Rückkehr nach.
+  function neueFassung() {
+    if (!liegtBereit || document.querySelector('dialog[open], form.konto') || document.body.classList.contains('fokus') || document.activeElement?.matches('input, textarea')) return false;
+    liegtBereit = false;
+    location.reload();
+    return true;
+  }
   const INHALT = window.INHALT;
   const PAUSE_ENDE = 600;   // Sekunden, danach verschwindet die Pausenzeit
   const $ = (id) => document.getElementById(id);
@@ -1406,6 +1414,7 @@
     speichern(); leiste();
     document.body.classList.toggle('fokus', s === 'training' && !!stand.laufend);
     if (!richtung) ort = '';
+    if (neueFassung()) return;
     zeige();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     buehne.firstChild?.animate(richtung ? [{ transform: `translateX(${richtung > 0 ? 100 : -30}%)`, opacity: richtung > 0 ? 1 : 0.4 }, { transform: 'none', opacity: 1 }] : [{ opacity: 0 }, { opacity: 1 }],
@@ -1468,5 +1477,13 @@
     zeige();
   });
   navigator.storage?.persist?.().catch(() => {});
-  if (!DEMO && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!DEMO && 'serviceWorker' in navigator) {
+    let zuletzt = Date.now();
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    document.addEventListener('visibilitychange', () => {   // Rückkehr aus dem Hintergrund: höchstens alle zehn Minuten nachsehen
+      if (document.hidden || neueFassung() || Date.now() - zuletzt < 6e5) return;
+      zuletzt = Date.now();
+      navigator.serviceWorker.ready.then((s) => { s.active?.postMessage('pruefe'); s.update().catch(() => {}); });
+    });
+  }
 })();

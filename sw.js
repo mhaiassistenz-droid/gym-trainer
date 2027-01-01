@@ -22,6 +22,11 @@ async function erneuern() {
   await ablegen(neu);
   await melden();
 }
+// Beim Öffnen und immer, wenn die App aus dem Hintergrund zurückkommt (Nachricht „pruefe“): Auf dem Home-Bildschirm
+// liegt sie oft tagelang offen, ohne je neu zu starten.
+let sucht = null;
+const suchen = () => (sucht ||= erneuern().catch(() => {}).finally(() => { sucht = null; }));
+self.addEventListener('message', (e) => { if (e.data === 'pruefe') e.waitUntil(suchen()); });
 const melden = async () => (await self.clients.matchAll()).forEach((k) => k.postMessage('neu'));
 // Hat sich diese Datei selbst geändert, war die neue Fassung oft schon abgelegt, bevor erneuern() verglichen hat.
 // Dann sagt sie hier Bescheid, sonst käme das Neue erst beim übernächsten Öffnen.
@@ -37,5 +42,5 @@ self.addEventListener('fetch', (e) => {
   if (/\/demo[^/]*$/.test(new URL(e.request.referrer || e.request.url).pathname)) return;   // die Vorschau kommt immer frisch aus dem Netz, nie gemischt mit der Kopie
   const kopie = caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true }));
   e.respondWith(kopie.then((k) => k || fetch(e.request)));
-  if (e.request.mode === 'navigate') e.waitUntil(kopie.then((k) => k && erneuern()).catch(() => {}));
+  if (e.request.mode === 'navigate') e.waitUntil(kopie.then((k) => k && suchen()).catch(() => {}));
 });
